@@ -6,7 +6,7 @@ A shift-based psychological horror emergency dispatcher game built in **C# / .NE
 
 ## Overview
 
-You are a night-shift emergency operator at **Night Watch Emergency Services** (23:00 – 03:00). Manage incoming 999 calls across a dual-view workstation, verify caller locations, monitor caller panic and trust, dispatch limited response units, document discrepancies, and uncover what is happening inside the records system.
+You are a night-shift emergency operator at **Night Watch Emergency Services** (23:00 – 03:00). Manage incoming calls across a dual-view workstation, verify caller locations, monitor caller panic and trust, dispatch limited response units, document discrepancies, and uncover what is happening inside the records system.
 
 ---
 
