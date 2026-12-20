@@ -8,11 +8,6 @@ using StayOnTheLine.Models.Dialogue;
 
 namespace StayOnTheLine.Systems.Dialogue
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// The in-world terminal clock. Runs faster than real time so the night visibly moves
-    /// while the player reads (one real second = <c>speed</c> in-game seconds).
-    /// </summary>
     public sealed class SceneClock
     {
         private readonly DateTime _start;
@@ -28,10 +23,6 @@ namespace StayOnTheLine.Systems.Dialogue
         public DateTime Now => _start.AddSeconds(_elapsed.Elapsed.TotalSeconds * _speed);
     }
 
-    /// <summary>
-    /// Records-archive rows Stef shares with the player. Every change except the last one
-    /// is tied to the player's own operator login - including edits made before calls came in.
-    /// </summary>
     public static class AuditLogRepository
     {
         public static IReadOnlyList<AuditRecord> GetRecordsFor(string operatorName)
@@ -49,10 +40,6 @@ namespace StayOnTheLine.Systems.Dialogue
         }
     }
 
-    /// <summary>
-    /// Writes a plain-text copy of the terminal thread next to the save slots ("keep a copy before
-    /// anything changes again"). Returns the file path.
-    /// </summary>
     public static class TranscriptArchiver
     {
         public static string Save(IEnumerable<ChatMessage> history, OperatorProfile? profile)
@@ -70,7 +57,6 @@ namespace StayOnTheLine.Systems.Dialogue
                 $"COPIED: {DateTime.Now:yyyy-MM-dd HH:mm:ss}",
                 new string('-', 48)
             };
-            // Only what appeared on the terminal; things said out loud at the desk were never logged
             lines.AddRange(history.Where(m => m.Channel == ChatChannel.Terminal).Select(m =>
             {
                 string time = m.Timestamp?.ToString("HH:mm") ?? "--:--";

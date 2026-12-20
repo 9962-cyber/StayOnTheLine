@@ -4,11 +4,8 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Controls
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Full-screen in-room dialogue scene used during shifts: the dispatch room behind,
-    /// the speaking character standing in it, and the same dark, double-ruled dialogue box as
-    /// the story scenes. Lines are queued, typed out, and advanced by clicking
-    /// (or Space / Enter via <see cref="Advance"/>).
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public class CharacterDialogueBox : Control
     {
@@ -17,14 +14,13 @@ namespace StayOnTheLine.Controls
         private readonly Queue<DialogueLine> _queue = new();
         private readonly System.Windows.Forms.Timer _typeTimer = new() { Interval = 18 };
         private DialogueLine? _current;
-        private Image? _standingSprite; // stays on screen through narration lines
+        private Image? _standingSprite;
         private int _typedChars;
 
         public event EventHandler? Finished;
 
         private Image? _sceneBackground;
 
-        /// <summary>Room art drawn behind the character (cover-fit).</summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public Image? SceneBackground
         {
@@ -41,14 +37,9 @@ namespace StayOnTheLine.Controls
 
         public bool IsActive => _current != null;
 
-        /// <summary>
-        /// True: a compact strip under the computer (framed portrait + box) while the CRT stays visible.
-        /// False: the full-screen room scene.
-        /// </summary>
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public bool Docked { get; set; }
 
-        // Head-and-shoulders crop of the 1536x2048 character sprites (docked portrait)
         private static readonly RectangleF PortraitCrop = new(190, 110, 1160, 1160);
 
         public CharacterDialogueBox()
@@ -80,8 +71,6 @@ namespace StayOnTheLine.Controls
             };
         }
 
-        /// <summary>Queues a line; the scene appears if it was hidden.</summary>
-        /// <param name="tag">Label shown opposite the speaker's name (Charm's console by default).</param>
         public void Enqueue(string speaker, string text, Image? portrait, string tag = "NEIGHBORING CONSOLE")
         {
             _queue.Enqueue(new DialogueLine(speaker, text, portrait, tag));
@@ -91,7 +80,6 @@ namespace StayOnTheLine.Controls
         public bool IsTyping => _current != null && _typedChars < _current.Text.Length;
         public bool HasQueuedLines => _queue.Count > 0;
 
-        /// <summary>Completes the typing line immediately.</summary>
         public void CompleteTyping()
         {
             if (_current == null) return;
@@ -103,7 +91,6 @@ namespace StayOnTheLine.Controls
             }
         }
 
-        /// <summary>Immediately completes all remaining queued lines and finishes the dialogue scene.</summary>
         public void CompleteAll()
         {
             if (_current == null && _queue.Count == 0) return;
@@ -116,7 +103,6 @@ namespace StayOnTheLine.Controls
             Finished?.Invoke(this, EventArgs.Empty);
         }
 
-        /// <summary>Completes the typing line, or moves on to the next queued line.</summary>
         public void Advance()
         {
             if (_current == null) return;
@@ -130,7 +116,6 @@ namespace StayOnTheLine.Controls
             ShowNext();
         }
 
-        /// <summary>Drops any queued lines and hides the scene.</summary>
         public void Clear()
         {
             _queue.Clear();
@@ -218,7 +203,6 @@ namespace StayOnTheLine.Controls
             base.Dispose(disposing);
         }
 
-        /// <summary>Compact strip: framed portrait on the left, name and typed line beside it.</summary>
         private void PaintDocked(Graphics g, int W, int H)
         {
             if (_current == null) return;
@@ -300,7 +284,6 @@ namespace StayOnTheLine.Controls
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-            // 1. The dispatch room, cover-fit, with the story scenes' soft edge vignette
             if (SceneBackground != null)
             {
                 float k = Math.Max((float)W / SceneBackground.Width, (float)H / SceneBackground.Height);
@@ -319,7 +302,6 @@ namespace StayOnTheLine.Controls
                 g.FillRectangle(vignette, 0, 0, W, H);
             }
 
-            // 2. Charmee standing at her console (right side, feet off the bottom like the story scenes)
             if (_standingSprite != null)
             {
                 int cH = (int)(H * 0.92f);
@@ -360,7 +342,6 @@ namespace StayOnTheLine.Controls
                 g.DrawImageUnscaled(_cachedBackdrop, 0, 0);
             }
 
-            // 3. Dialogue box: near-black with the double white rule
             int marginX = (int)(W * 0.055f);
             int boxH = (int)(H * 0.20f);
             var rc = new Rectangle(marginX, H - boxH - (int)(H * 0.055f), W - marginX * 2, boxH);
@@ -394,7 +375,6 @@ namespace StayOnTheLine.Controls
                 new Rectangle(textLeft, bodyTop, textW, rc.Bottom - bodyTop - (int)(20 * s)),
                 Color.White, TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
 
-            // Continue marker once the line is fully typed
             if (_typedChars >= _current.Text.Length)
             {
                 using var fontArrow = FontManager.GetSmallCapsFont(14f * s);

@@ -5,13 +5,6 @@ using StayOnTheLine.Models.Dialogue;
 
 namespace StayOnTheLine.Systems.Dialogue
 {
-    /// <summary>
-    /// OOP Principles: ENCAPSULATION & SEPARATION OF CONCERNS
-    /// UI-free dialogue engine. Holds the node graph, a queue of lines waiting to be delivered,
-    /// the delivered history (used by SAVE LOG) and the evidence flags the player earned.
-    /// The form decides *when* to deliver (typing delays, animations); this class only decides
-    /// *what* comes next, so the branching logic can be read and tested without any controls.
-    /// </summary>
     public sealed class DialogueRunner
     {
         private readonly Dictionary<string, DialogueNode> _nodes;
@@ -26,7 +19,6 @@ namespace StayOnTheLine.Systems.Dialogue
             _nodes = nodes.ToDictionary(n => n.Id, StringComparer.Ordinal);
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
 
-            // Fail fast on a typo in the script instead of dead-ending mid-scene
             foreach (var node in _nodes.Values)
                 foreach (var target in node.Targets())
                     if (!_nodes.ContainsKey(target))
@@ -50,10 +42,6 @@ namespace StayOnTheLine.Systems.Dialogue
 
         public ChatMessage? PeekNext() => _pending.Count > 0 ? _pending.Peek() : null;
 
-        /// <summary>
-        /// Delivers the next queued line, stamped with the terminal clock.
-        /// When the node's lines run out and it has an automatic exit, the next node is entered.
-        /// </summary>
         public ChatMessage? DeliverNext()
         {
             if (_pending.Count == 0) return null;
@@ -91,7 +79,6 @@ namespace StayOnTheLine.Systems.Dialogue
             Enter(action.TargetNodeId);
         }
 
-        /// <summary>Adds a line that is not part of the script (e.g. a save confirmation) to the history.</summary>
         public ChatMessage Record(ChatMessage line)
         {
             var delivered = line with { Timestamp = _clock() };
@@ -107,7 +94,6 @@ namespace StayOnTheLine.Systems.Dialogue
             foreach (var line in _current.Messages)
                 _pending.Enqueue(line);
 
-            // A node with no lines of its own just passes through
             if (_current.Messages.Count == 0 && _current.NextNodeId != null && _pending.Count == 0)
                 Enter(_current.NextNodeId);
         }

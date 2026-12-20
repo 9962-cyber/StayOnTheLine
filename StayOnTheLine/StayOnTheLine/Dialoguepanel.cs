@@ -3,10 +3,6 @@ using System.Windows.Forms;
 
 namespace StayOnTheLine
 {
-    /// <summary>
-    /// Translucent dialogue box with the thin double border seen in the reference screenshots.
-    /// Drawing it ourselves avoids the flicker/artifacts of a Panel with an alpha BackColor.
-    /// </summary>
     public class DialoguePanel : Panel
     {
         public DialoguePanel()
@@ -24,7 +20,7 @@ namespace StayOnTheLine
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.Style |= 0x04000000; // WS_CLIPSIBLINGS
+                cp.Style |= 0x04000000;
                 return cp;
             }
         }
@@ -33,11 +29,9 @@ namespace StayOnTheLine
         {
             Graphics g = e.Graphics;
 
-            // Dark translucent fill (the background art shows through a little)
             using (SolidBrush fill = new SolidBrush(Color.FromArgb(200, 6, 6, 6)))
                 g.FillRectangle(fill, 0, 0, Width, Height);
 
-            // Double border: outer + inner thin lines
             using (Pen outer = new Pen(Color.FromArgb(210, 255, 255, 255), 1f))
             using (Pen inner = new Pen(Color.FromArgb(150, 255, 255, 255), 1f))
             {

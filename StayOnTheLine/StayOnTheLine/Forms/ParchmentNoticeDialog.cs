@@ -3,18 +3,14 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Forms
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// In-world replacement for Windows message boxes (e.g. the Night Desk Personnel Ledger):
-    /// a parchment memo in the same style as the "Give the voice your name" dialog — ornate
-    /// parchment frame, small header, large title, italic line, beige outlined buttons — shown over
-    /// a dimmed screen. Optional cancel choice.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Form.
     /// </summary>
     public class ParchmentNoticeDialog : Form
     {
         private const int DesignW = 680;
         private const int EdgeMargin = 68;
 
-        // Same ink as the name dialog
         private static readonly Color InkHeader = Color.FromArgb(30, 18, 10);
         private static readonly Color InkTitle = Color.FromArgb(16, 10, 4);
         private static readonly Color InkBody = Color.FromArgb(45, 28, 16);
@@ -31,7 +27,7 @@ namespace StayOnTheLine.Forms
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= 0x02000000; // WS_EX_COMPOSITED: smooth flicker-free compositing
+                cp.ExStyle |= 0x02000000;
                 return cp;
             }
         }
@@ -58,7 +54,6 @@ namespace StayOnTheLine.Forms
 
             int textW = DesignW - EdgeMargin * 2;
 
-            // Long headers shrink a little rather than running under the close button
             int headerMaxW = DesignW - EdgeMargin * 2 - 56;
             float headerSize = 10.5F;
             var headerFont = FontManager.GetSmallCapsFont(headerSize, FontStyle.Bold);
@@ -104,8 +99,6 @@ namespace StayOnTheLine.Forms
                 AutoEllipsis = true
             };
 
-            // Body sits on the parchment like the name dialog's subtitle: italic, no card around it.
-            // Measured narrower than the label and padded: the dialog is rescaled afterwards.
             var bodyFont = FontManager.GetSmallCapsFont(12F, FontStyle.Italic);
             int bodyH = TextRenderer.MeasureText(body, bodyFont, new Size(textW - 40, int.MaxValue),
                 TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height + 16;
@@ -152,21 +145,18 @@ namespace StayOnTheLine.Forms
             };
         }
 
-        /// <summary>Shows a single-button notice.</summary>
         public static void ShowNotice(IWin32Window? owner, string header, string title, string body, string confirmText = "UNDERSTOOD")
         {
             using var dlg = new ParchmentNoticeDialog(header, title, body, confirmText, null, isWarning: false);
             ShowOverDimmedScreen(owner, dlg);
         }
 
-        /// <summary>Shows a confirm / cancel memo. Returns true when the operator confirms.</summary>
         public static bool Confirm(IWin32Window? owner, string header, string title, string body, string confirmText, string cancelText = "CANCEL")
         {
             using var dlg = new ParchmentNoticeDialog(header, title, body, confirmText, cancelText, isWarning: true);
             return ShowOverDimmedScreen(owner, dlg) == DialogResult.OK;
         }
 
-        /// <summary>Darkens the owner window behind the memo while it is open.</summary>
         private static DialogResult ShowOverDimmedScreen(IWin32Window? owner, ParchmentNoticeDialog dlg)
         {
             if (owner is not Form ownerForm || !ownerForm.Visible)
@@ -193,13 +183,11 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        /// <summary>Wide enough for the label on one line (it would otherwise wrap and be cut off).</summary>
         private static int ButtonWidth(Label button, int minimum) =>
             Math.Max(minimum, TextRenderer.MeasureText(button.Text, button.Font, Size.Empty, TextFormatFlags.NoPrefix).Width + 44);
 
         private Label MakeButton(string text, bool primary)
         {
-            // Same buttons as the name dialog: beige outlined, the main action dark ink
             Color bg = primary
                 ? (_isWarning ? Color.FromArgb(120, 32, 20) : Color.FromArgb(32, 22, 12))
                 : Color.FromArgb(232, 222, 200);
@@ -252,7 +240,6 @@ namespace StayOnTheLine.Forms
             }
             catch
             {
-                // Keep the flat parchment colour
             }
         }
 
@@ -272,7 +259,6 @@ namespace StayOnTheLine.Forms
             }
             if (keyData == Keys.Enter)
             {
-                // Enter never confirms a destructive memo by accident
                 Finish(_btnCancel != null ? DialogResult.Cancel : DialogResult.OK);
                 return true;
             }

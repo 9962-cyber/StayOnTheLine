@@ -5,8 +5,8 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Forms
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Encapsulates operator dossier purge confirmation state, warning visuals, and dialog result.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Form.
     /// </summary>
     public partial class DeleteShiftDialog : Form
     {
@@ -18,7 +18,7 @@ namespace StayOnTheLine.Forms
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= 0x02000000; // WS_EX_COMPOSITED: smooth flicker-free compositing
+                cp.ExStyle |= 0x02000000;
                 return cp;
             }
         }
@@ -106,11 +106,9 @@ namespace StayOnTheLine.Forms
                 rect.Width -= 1;
                 rect.Height -= 1;
 
-                // Vintage pen card border
                 using var pen = new Pen(Color.FromArgb(155, 130, 98), 1);
                 e.Graphics.DrawRectangle(pen, rect);
 
-                // Crimson hazard spine marker
                 using var hazardBrush = new SolidBrush(Color.FromArgb(120, 32, 20));
                 e.Graphics.FillRectangle(hazardBrush, 0, 0, 5, pnlDossierCard.Height);
             };

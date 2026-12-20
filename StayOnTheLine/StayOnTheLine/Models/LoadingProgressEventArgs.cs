@@ -1,10 +1,5 @@
 namespace StayOnTheLine.Models
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Encapsulates event data related to loading progress changes,
-    /// protecting internal fields and exposing them via read-only properties.
-    /// </summary>
     public class LoadingProgressEventArgs : EventArgs
     {
         public float OverallProgress { get; }

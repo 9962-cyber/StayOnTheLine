@@ -1,13 +1,7 @@
 namespace StayOnTheLine.Models
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Encapsulates an operator's persistent shift progress, statistics,
-    /// and save metadata with data validation and read-only external access.
-    /// </summary>
     public class OperatorProfile
     {
-        // OOP Principle: ENCAPSULATION (Private backing fields with validation)
         private string _operatorName = "Operator";
         private int _currentShift = 1;
         private int _callsLogged = 0;
@@ -52,9 +46,6 @@ namespace StayOnTheLine.Models
 
         public List<string> AnomalyFlags { get; set; } = new();
 
-        /// <summary>
-        /// Parameterless constructor required for JSON serialization.
-        /// </summary>
         public OperatorProfile()
         {
         }
@@ -68,16 +59,12 @@ namespace StayOnTheLine.Models
             LastPlayedTimestamp = DateTime.Now;
         }
 
-        // Helper computed properties for UI display
         public string FormattedSlotNumber => SlotIndex.ToString("D2");
 
         public string FormattedDetails => $"SHIFT {CurrentShift}  ·  {CallsLogged} CALLS LOGGED";
 
         public string FormattedTimestamp => LastPlayedTimestamp.ToString("MMM dd  ·  HH:mm").ToUpper();
 
-        /// <summary>
-        /// Updates the profile when finishing a shift.
-        /// </summary>
         public void AdvanceShift(int newCalls = 0, int errors = 0)
         {
             CurrentShift = Math.Min(8, CurrentShift + 1);

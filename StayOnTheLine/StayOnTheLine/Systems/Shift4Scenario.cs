@@ -3,13 +3,6 @@ using StayOnTheLine.Models;
 
 namespace StayOnTheLine.Systems
 {
-    /// <summary>
-    /// Shift 4 – Procedure. Ysa warns the night desk about irregularities in the incident logs, and
-    /// the calls all point at records that no longer match what happened: Chloe's earlier call
-    /// survives only as an audio file, 14 Bell Street is missing from the database, and an
-    /// incident at 8 Miller Road is marked resolved though no unit ever came.
-    /// The per-call choices are scripted in ShiftPlayForm (ShiftPlayForm.Shift4.cs).
-    /// </summary>
     public class Shift4Scenario : IShiftScenario
     {
         public int ShiftNumber => 4;
@@ -18,7 +11,6 @@ namespace StayOnTheLine.Systems
         public int InitialUnits => 2;
         public bool HasTutorialGuidance => false;
 
-        // Ysa's memo becomes the briefing book; her warning plays in the room first ("Before call convo")
         public ShiftBriefing Briefing => new(
             "Four",
             "23:00 – 03:00",
@@ -47,7 +39,6 @@ namespace StayOnTheLine.Systems
         {
             return new List<EmergencyCall>
             {
-                // CALL 01: Chloe — "You're there again." An archived recording with no matching report
                 new EmergencyCall
                 {
                     SlotNumber = 1,
@@ -62,7 +53,6 @@ namespace StayOnTheLine.Systems
                     HasDiscrepancy = true
                 },
 
-                // CALL 02: Daniel — 14 Bell Street is missing from the database
                 new EmergencyCall
                 {
                     SlotNumber = 2,
@@ -77,7 +67,6 @@ namespace StayOnTheLine.Systems
                     HasDiscrepancy = true
                 },
 
-                // CALL 03: Martin — 8 Miller Road, "resolved" though nobody came
                 new EmergencyCall
                 {
                     SlotNumber = 3,
@@ -92,7 +81,6 @@ namespace StayOnTheLine.Systems
                     HasDiscrepancy = true
                 },
 
-                // CALL 04: Line 08 (Restricted)
                 new EmergencyCall
                 {
                     SlotNumber = 4,
@@ -117,7 +105,6 @@ namespace StayOnTheLine.Systems
 
         public string GetDebriefMessage(ShiftState state)
         {
-            // Kept short so the trunk log still fits on the clipboard
             string headline = state.CluesFound >= 1 ? "SHIFT 04 LOG FILED." : "SHIFT 04 FILED. NO FLAGS.";
             string evidence = state.CluesFound >= 3
                 ? "Discrepancies documented: Chloe's recording, 14 Bell Street, 8 Miller Road."

@@ -9,12 +9,6 @@ using StayOnTheLine.Systems;
 
 namespace StayOnTheLine.Forms
 {
-    /// <summary>
-    /// Before every shift: the scenario's optional opening scene in the room, then the Shift Briefing
-    /// book (operator, units, expected calls, procedure, a margin note) that the player closes with
-    /// CLOCK IN. Contents come from <see cref="IShiftScenario.Briefing"/>, so each shift brings its own.
-    /// Everything on the pages is set in IM FELL DW Pica SC.
-    /// </summary>
     public partial class ShiftPlayForm
     {
         private Panel? _pnlShiftBook;
@@ -27,7 +21,6 @@ namespace StayOnTheLine.Forms
         private static readonly Color BookRule = Color.FromArgb(70, 120, 100, 80);
         private static readonly Color BookNote = Color.FromArgb(148, 34, 28);
 
-        /// <summary>True while the briefing book is up; calls don't ring until the player clocks in.</summary>
         private bool ShiftBookOpen => _pnlShiftBook != null;
 
         private void BeginShiftBriefing()
@@ -36,10 +29,6 @@ namespace StayOnTheLine.Forms
             if (scene.Count > 0) PlayRoomScene(scene, ShowShiftBriefingBook);
             else ShowShiftBriefingBook();
         }
-
-        // ──────────────────────────────────────────────────────────────
-        // In-room scenes (same scene box Charm uses during calls)
-        // ──────────────────────────────────────────────────────────────
 
         private Image? SceneSprite(string key)
         {
@@ -51,7 +40,6 @@ namespace StayOnTheLine.Forms
             return img;
         }
 
-        /// <summary>Plays lines as a full-screen room scene; <paramref name="onFinished"/> runs once it closes.</summary>
         private void PlayRoomScene(IEnumerable<BriefingSceneLine> lines, Action? onFinished = null)
         {
             var list = lines.ToList();
@@ -82,10 +70,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // Shift Briefing book
-        // ──────────────────────────────────────────────────────────────
-
         private void ShowShiftBriefingBook()
         {
             AudioManager.Instance.PlayPaperRustle();
@@ -95,7 +79,6 @@ namespace StayOnTheLine.Forms
             EnableDoubleBuffering(_pnlShiftBook);
             _pnlShiftBook.Paint += PaintShiftBook;
 
-            // CLOCK IN is drawn on the page itself (an inked box), so it is hit-tested here
             _pnlShiftBook.MouseMove += (s, e) =>
             {
                 bool over = _clockInRect.Contains(e.Location);
@@ -110,13 +93,12 @@ namespace StayOnTheLine.Forms
             Resize += (s, e) => { if (_pnlShiftBook != null) _pnlShiftBook.Bounds = ClientRectangle; };
 
             Controls.Add(_pnlShiftBook);
-            ApplyResponsiveLayout(); // keeps the book above the desk controls
+            ApplyResponsiveLayout();
         }
 
         private void ClockIn()
         {
             if (_pnlShiftBook == null) return;
-            // Definitive audio transition: kill any lingering menu audio and start gameplay atmosphere
             AudioManager.Instance.StopMenuAmbience();
             AudioManager.Instance.StartGameplayAtmosphere();
             AudioManager.Instance.PlayInkStamp();
@@ -127,15 +109,13 @@ namespace StayOnTheLine.Forms
 
             if (Scenario.ShiftNumber == 3)
                 _lblSupervisorBar.Text = "SYSTEM: RECORDS TERMINAL: 1 UNREAD MESSAGE.";
-            ApplyResponsiveLayout(); // lay the desk out again now that the book is gone
-            UpdatePhoneRing();       // the first line starts ringing now
+            ApplyResponsiveLayout();
+            UpdatePhoneRing();
         }
 
-        /// <summary>The two pages inside briefing_book.png (1920x1080 art), in screen pixels.</summary>
         private (Rectangle Book, Rectangle Left, Rectangle Right, float Scale) ShiftBookGeometry()
         {
             var rc = _pnlShiftBook!.ClientRectangle;
-            // The book sits on the desk at 85% of the screen instead of filling it
             var area = Rectangle.Inflate(rc, -(int)(rc.Width * 0.075f), -(int)(rc.Height * 0.075f));
             var book = _imgShiftBriefingBook != null ? GetContainFitRect(_imgShiftBriefingBook, area) : area;
             float s = book.Width / 1920f;
@@ -153,7 +133,6 @@ namespace StayOnTheLine.Forms
             var rc = _pnlShiftBook!.ClientRectangle;
             if (rc.Width <= 0 || rc.Height <= 0) return;
 
-            // The desk, dimmed, with the open book lying on it
             if (_imgDeskRoom != null) DrawImageCoverFit(g, _imgDeskRoom, rc);
             using (var wash = new SolidBrush(Color.FromArgb(200, 4, 6, 4))) g.FillRectangle(wash, rc);
 
@@ -172,7 +151,6 @@ namespace StayOnTheLine.Forms
             using var tagFont = FontManager.GetSmallCapsFont(12.5f * s);
             using var titleFont = FontManager.GetSmallCapsFont(46f * s);
 
-            // ── Left page: who is on shift tonight ──
             g.DrawString("NIGHT WATCH EMERGENCY SERVICES · FORM 08", tagFont, muted, left.X, left.Y);
             g.DrawString("Shift Briefing", titleFont, ink, left.X - 5 * s, left.Y + 26 * s);
 
@@ -205,7 +183,6 @@ namespace StayOnTheLine.Forms
                 }
             }
 
-            // ── Right page: tonight's procedure ──
             g.DrawString($"SUPERVISOR MEMO / {Scenario.SupervisorName}", tagFont, muted, right.X, right.Y);
             g.DrawString("Procedure", titleFont, ink, right.X - 5 * s, right.Y + 26 * s);
 
@@ -223,7 +200,6 @@ namespace StayOnTheLine.Forms
                 }
             }
 
-            // Handwritten margin note, in red, tilted like it was scribbled in a hurry
             using (var noteFont = FontManager.GetSmallCapsFont(21f * s))
             using (var noteBrush = new SolidBrush(BookNote))
             {
@@ -235,7 +211,6 @@ namespace StayOnTheLine.Forms
                 g.Restore(state);
             }
 
-            // [ CLOCK IN ] inked in the bottom corner of the right page
             using (var clockFont = FontManager.GetSmallCapsFont(17f * s))
             {
                 const string label = "[ CLOCK IN ]";

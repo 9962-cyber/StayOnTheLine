@@ -7,10 +7,8 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Controls
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// A spoken-response choice shown under a character's dialogue box in the room: a dark box with
-    /// a thin light border and IM FELL DW Pica SC text, lighter while hovered. Not focusable, so the number
-    /// keys stay with the scene form.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public sealed class RoomChoiceButton : Control
     {
@@ -46,7 +44,6 @@ namespace StayOnTheLine.Controls
             using (var border = new Pen(Color.FromArgb(_hovered ? 255 : 210, 235, 235, 235), 1.5f))
                 g.DrawRectangle(border, 1, 1, W - 3, H - 3);
 
-            // As large as the button allows, shrinking only until the whole option fits (two lines at most)
             float pad0 = H * 0.18f;
             var area = new SizeF(W - pad0 * 2, H - 6);
             float size = Math.Clamp(H / 3.6f, 7f, 15f);

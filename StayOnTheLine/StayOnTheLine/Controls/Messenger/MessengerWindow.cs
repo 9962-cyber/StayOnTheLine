@@ -6,12 +6,8 @@ using System.Windows.Forms;
 namespace StayOnTheLine.Controls.Messenger
 {
     /// <summary>
-    /// OOP Principles: COMPOSITION & ENCAPSULATION
-    /// The records-terminal messenger window: painted chrome (title bar, menu, contact list,
-    /// pink contact header, tabs) around two real child controls, the <see cref="Thread"/> and the
-    /// <see cref="Response"/> panel. The response panel's height eases to whatever its current
-    /// mode needs, pushing the thread up or down. <see cref="TriggerGlitch"/> makes the contact
-    /// status and header stutter when the operator-login match comes up.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public sealed class MessengerWindow : Control, IThemedControl
     {
@@ -37,7 +33,6 @@ namespace StayOnTheLine.Controls.Messenger
         private string _status = "ONLINE";
         private bool _statusAlert;
 
-        /// <summary>Sets the contact status; alert statuses (e.g. USER UNAVAILABLE) are drawn in red.</summary>
         public void SetStatus(string status, bool alert)
         {
             _status = status;
@@ -46,7 +41,6 @@ namespace StayOnTheLine.Controls.Messenger
             Invalidate();
         }
 
-        /// <summary>Left edge of the chat thread inside this window (the sidebar's right edge).</summary>
         public int ThreadLeft { get; private set; }
 
         public MessengerWindow()
@@ -75,12 +69,10 @@ namespace StayOnTheLine.Controls.Messenger
             Invalidate();
         }
 
-        // Design units: title 30, menu 22, contact header 60, tabs 26
         private int BodyTop => _theme?.S(52) ?? 0;
         private int HeaderHeight => _theme?.S(60) ?? 0;
         private int TabsHeight => _theme?.S(26) ?? 0;
 
-        // The contact list collapses when the window is squeezed next to the audit log
         private int SidebarWidth => _theme != null && Width >= _theme.S(760) ? (int)(Width * 0.29f) : 0;
 
         protected override void OnResize(EventArgs e)
@@ -153,7 +145,6 @@ namespace StayOnTheLine.Controls.Messenger
             using (var grad = new LinearGradientBrush(bar, MessengerTheme.TitleTop, MessengerTheme.TitleBottom, 90f))
                 g.FillRectangle(grad, bar);
 
-            // Two overlapping "buddy" rings as the app icon
             using (var ring = new Pen(Color.FromArgb(220, 230, 242), t.F(2f)))
             {
                 float r = t.F(11);
@@ -164,7 +155,6 @@ namespace StayOnTheLine.Controls.Messenger
             using var white = new SolidBrush(Color.White);
             g.DrawString("Messenger", t.Title, white, new RectangleF(t.F(42), 0, t.F(220), bar.Height), Shapes.Left);
 
-            // Decorative window buttons
             float bs = t.F(20), gap = t.F(4);
             float bx = Width - t.F(8) - bs * 3 - gap * 2;
             string[] glyphs = { "_", "□", "×" };
@@ -247,7 +237,6 @@ namespace StayOnTheLine.Controls.Messenger
             using var statusBrush = new SolidBrush(glitching || _statusAlert ? MessengerTheme.AlertInk : MessengerTheme.SystemInk);
             g.DrawString(_shownStatus, t.Caps, statusBrush, new RectangleF(header.X, header.Y, header.Width - t.F(16), header.Height), Shapes.Right);
 
-            // Tabs strip
             var tabs = new RectangleF(side, header.Bottom, Width - side, TabsHeight);
             using (var fill = new SolidBrush(MessengerTheme.WindowBack)) g.FillRectangle(fill, tabs);
             var active = new RectangleF(tabs.X + t.F(8), tabs.Y + t.F(3), t.F(110), tabs.Height - t.F(3));

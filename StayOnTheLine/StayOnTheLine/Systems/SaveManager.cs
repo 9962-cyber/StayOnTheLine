@@ -3,18 +3,12 @@ using StayOnTheLine.Models;
 
 namespace StayOnTheLine.Systems
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Encapsulates persistent JSON storage, slot management, and file operations.
-    /// Implements ISaveService (Abstraction).
-    /// </summary>
     public class SaveManager : ISaveService
     {
         private const int MaxSlots = 3;
         private readonly string _saveDirectory;
         private readonly JsonSerializerOptions _jsonOptions;
 
-        // Singleton instance for global accessibility across game screens
         private static SaveManager? s_instance;
         public static SaveManager Instance => s_instance ??= new SaveManager();
 
@@ -41,7 +35,6 @@ namespace StayOnTheLine.Systems
             }
             catch
             {
-                // Fallback to local working folder if BaseDirectory is restricted
                 string fallback = Path.Combine(Directory.GetCurrentDirectory(), "Saves");
                 if (!Directory.Exists(fallback))
                 {
@@ -72,7 +65,7 @@ namespace StayOnTheLine.Systems
                 if (!File.Exists(GetSlotFilePath(i)))
                     return i;
             }
-            return null; // All slots full
+            return null;
         }
 
         public int? GetMostRecentSlot()

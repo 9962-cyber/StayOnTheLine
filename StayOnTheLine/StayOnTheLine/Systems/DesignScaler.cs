@@ -5,11 +5,6 @@ using System.Windows.Forms;
 
 namespace StayOnTheLine.Systems
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Remembers the designer (1920x1080) bounds and fonts of a control tree and
-    /// rescales them uniformly so fixed-layout screens fit the player's monitor.
-    /// </summary>
     public sealed class DesignScaler
     {
         public const float DesignWidth = 1920f;
@@ -29,13 +24,9 @@ namespace StayOnTheLine.Systems
             Capture(root);
         }
 
-        /// <summary>Uniform factor that fits the 1920x1080 design inside the given area.</summary>
         public static float FactorFor(Size area) =>
             Math.Max(0.1f, Math.Min(area.Width / DesignWidth, area.Height / DesignHeight));
 
-        /// <summary>
-        /// Scales a fixed-size dialog to the monitor it opens on and re-centers it over its owner.
-        /// </summary>
         public static void FitDialog(Form dialog)
         {
             Control anchor = dialog.Owner ?? (Control)dialog;

@@ -15,22 +15,11 @@ using StayOnTheLine.Systems.Dialogue;
 namespace StayOnTheLine.Forms
 {
     /// <summary>
-    /// OOP Principles Demonstrated:
-    /// 1. INHERITANCE: Inherits BaseGameForm (borderless fullscreen, composited, black).
-    /// 2. COMPOSITION: Built from self-contained controls - MessengerWindow (thread + responses),
-    ///    AuditLogWindow, Steff's CharacterPortrait and a PhoneCallScene for Charm at the desk.
-    /// 3. SEPARATION OF CONCERNS: The DialogueRunner decides what happens next; this form only
-    ///    decides when and how it is shown (typing delays, slides, cues, sounds).
-    ///
-    /// Shift 3 "Stef scene": plays one records-terminal thread (a <see cref="ConversationScript"/>).
-    /// Mid-shift, Stef asks about strange timestamps, shares an audit log tied to the player's own
-    /// login, and is interrupted by Charm; at the end of the shift she reports an authorized account
-    /// and the connection drops. Closes with DialogResult.OK when the player finishes the thread;
-    /// the evidence flags are written to the profile's AnomalyFlags.
+    /// OOP Principle: INHERITANCE
+    /// Inherits BaseGameForm (borderless fullscreen, composited, black).
     /// </summary>
     public class StefSceneForm : BaseGameForm
     {
-        // Monitor art and the inner CRT rectangle in its native pixels (same art as the shift terminal)
         private static readonly (string File, Rectangle Screen)[] MonitorArt =
         {
             ("computerscreenforcall.png", new Rectangle(28, 44, 597, 326)),
@@ -44,18 +33,14 @@ namespace StayOnTheLine.Forms
         private readonly Dictionary<string, Image?> _sprites = new();
         private readonly Random _rng = new();
 
-        // Scene controls
         private readonly CrtPanel _crt = new();
         private readonly MessengerWindow _messenger = new();
         private readonly AuditLogWindow _audit = new() { Visible = false };
         private readonly CharacterPortrait _stef = new() { Visible = false };
         private readonly BevelButton _btnBack = new() { Text = "‹ BACK" };
         private readonly BevelButton _btnPause = new() { Text = "⏸ PAUSE" };
-        // Things said at the desk (Charm walking over) play as a full-screen room scene: the office,
-        // the speaker standing in it, the dialogue box and any spoken choices beneath it
         private readonly PhoneCallScene _roomScene = new();
 
-        // Timers: message pump (typing delays), animations, terminal clock
         private readonly System.Windows.Forms.Timer _pump = new();
         private readonly System.Windows.Forms.Timer _anim = new() { Interval = 16 };
         private readonly System.Windows.Forms.Timer _clockTimer = new() { Interval = 500 };
@@ -65,7 +50,6 @@ namespace StayOnTheLine.Forms
         private Rectangle _imgRect;
         private MessengerTheme? _theme;
 
-        // Animated scene state (0 = hidden/closed, 1 = shown/open)
         private float _stefT, _stefTarget;
         private float _auditT, _auditTarget;
 
@@ -93,10 +77,6 @@ namespace StayOnTheLine.Forms
             WireEvents();
         }
 
-        // -----------------------------------------------------------------
-        // Setup
-        // -----------------------------------------------------------------
-
         private void LoadAssets()
         {
             foreach (var (file, screen) in MonitorArt)
@@ -118,7 +98,6 @@ namespace StayOnTheLine.Forms
             Controls.AddRange(new Control[] { _crt, _stef, _roomScene, _btnBack, _btnPause });
             _roomScene.SceneBackground = TryLoadImage("dispatch_desk_bg.png");
 
-            // Back to front: CRT, portraits, caption, back button, pause button
             _stef.BringToFront();
             _roomScene.BringToFront();
             _btnBack.BringToFront();
@@ -148,6 +127,7 @@ namespace StayOnTheLine.Forms
             };
             _messenger.Thread.DoubleClick += (s, e) => SkipAllWait();
             _roomScene.LineAdvanceRequested += (s, e) => DeliverNext();
+            _roomScene.FastForwardRequested += (s, e) => SkipAllWait();
             _roomScene.ChoiceSelected += (s, index) => OnChoiceSelected(this, index);
 
             _audit.RevealCompleted += (s, e) =>
@@ -194,7 +174,6 @@ namespace StayOnTheLine.Forms
             AudioManager.Instance.PlayAmbientLoop();
             _clockTimer.Start();
 
-            // Steff slides in while the first line is on its way (unless nobody is on the other end)
             _stefTarget = _script.ShowContactPortrait ? 1f : 0f;
             if (_script.StartStatus != null) _messenger.SetStatus(_script.StartStatus, alert: true);
             _anim.Start();
@@ -202,10 +181,6 @@ namespace StayOnTheLine.Forms
             _extraDelay = 900;
             ScheduleNext();
         }
-
-        // -----------------------------------------------------------------
-        // Message pump: one line at a time with a realistic delay before each
-        // -----------------------------------------------------------------
 
         private void ScheduleNext()
         {
@@ -252,7 +227,6 @@ namespace StayOnTheLine.Forms
             ScheduleNext();
         }
 
-        /// <summary>Space, Enter or a click hurries the current wait along.</summary>
         private void SkipWait()
         {
             if (_roomScene.Active)
@@ -263,16 +237,30 @@ namespace StayOnTheLine.Forms
             if (_pump.Enabled && !_holdForAudit) DeliverNext();
         }
 
-        /// <summary>Double Enter or double click hurries all pending lines along until the next player response.</summary>
         private void SkipAllWait()
         {
             if (_roomScene.Active)
             {
-                _roomScene.CompleteAll();
+                _roomScene.CompleteTyping();
+
+                int safetyLimit = 50;
+                while (!_holdForAudit && (_pump.Enabled || _runner.HasPendingMessages) && safetyLimit-- > 0)
+                {
+                    var next = _runner.PeekNext();
+                    if (next == null || next.Channel != ChatChannel.Room)
+                        break;
+
+                    DeliverNext();
+                    _roomScene.CompleteTyping();
+
+                    if (_runner.IsAwaitingChoice || _runner.IsAwaitingAction || _runner.IsFinished)
+                        break;
+                }
                 return;
             }
-            int safetyLimit = 50;
-            while (!_holdForAudit && (_pump.Enabled || _runner.HasPendingMessages) && safetyLimit-- > 0)
+
+            int safetyLimitTerminal = 50;
+            while (!_holdForAudit && (_pump.Enabled || _runner.HasPendingMessages) && safetyLimitTerminal-- > 0)
             {
                 DeliverNext();
                 if (_holdForAudit || _runner.IsAwaitingChoice || _runner.IsAwaitingAction || _runner.IsFinished)
@@ -298,11 +286,10 @@ namespace StayOnTheLine.Forms
                     new CallSceneLine(narration ? string.Empty : line.SpeakerName, line.Text, portrait, narration ? string.Empty : "AT YOUR DESK")
                 });
                 _btnBack.BringToFront();
-                _extraDelay = 800 + line.Text.Length * 40; // time to read the spoken line
+                _extraDelay = 800 + line.Text.Length * 40;
                 return;
             }
 
-            // Back on the terminal: the room scene closes
             if (_roomScene.Active) _roomScene.Close();
             _messenger.Thread.Append(line);
             switch (line.Sender)
@@ -332,14 +319,13 @@ namespace StayOnTheLine.Forms
                 _clockGlitchTicks = 6;
             }
             if ((cue & SceneCue.CloseAuditLog) != 0) CloseAuditLog();
-            if ((cue & SceneCue.CharmEnters) != 0) _stefTarget = 0f; // Charm appears in the room scene instead
+            if ((cue & SceneCue.CharmEnters) != 0) _stefTarget = 0f;
             if ((cue & SceneCue.StefReturns) != 0)
             {
                 _stefTarget = 1f;
             }
             if ((cue & SceneCue.ConnectionLost) != 0)
             {
-                // Stef drops off the line: her status dies, the screen stutters and she slides away
                 _messenger.SetStatus("USER UNAVAILABLE", alert: true);
                 _messenger.TriggerGlitch();
                 _clockGlitchTicks = 8;
@@ -348,7 +334,6 @@ namespace StayOnTheLine.Forms
             _anim.Start();
         }
 
-        /// <summary>Queue is empty: show choices, the required action, or the end card.</summary>
         private void PresentPlayerTurn()
         {
             _messenger.Thread.SetTyping(false);
@@ -358,13 +343,11 @@ namespace StayOnTheLine.Forms
             var response = _messenger.Response;
             if (_runner.IsAwaitingChoice && node.ChoicesInRoom)
             {
-                // Answered out loud: buttons under the speaker's dialogue box, messenger stays locked
                 response.ShowWaiting("RESPOND OUT LOUD");
                 _roomScene.SetChoices(node.Choices.Select(c => (c.Text, false)).ToList());
                 return;
             }
 
-            // Nothing more is said at the desk: the room scene closes once its last line is read
             if (_roomScene.Active) _roomScene.EndAfterLines();
             if (_runner.IsAwaitingChoice)
             {
@@ -381,10 +364,6 @@ namespace StayOnTheLine.Forms
                 response.ShowAction(_script.EndTitle, _script.EndBody, _script.EndButton, _messenger.Status);
             }
         }
-
-        // -----------------------------------------------------------------
-        // Player input
-        // -----------------------------------------------------------------
 
         private void OnChoiceSelected(object? sender, int index)
         {
@@ -409,7 +388,7 @@ namespace StayOnTheLine.Forms
             {
                 _messenger.Response.ShowWaiting("REVIEWING AUDIT LOG");
                 OpenAuditLog();
-                _holdForAudit = true; // Stef waits until the log has finished printing
+                _holdForAudit = true;
             }
             HandleCue(action.Cue & ~SceneCue.OpenAuditLog);
             ScheduleNext();
@@ -485,7 +464,7 @@ namespace StayOnTheLine.Forms
 
                 if (_roomScene.Active)
                 {
-                    if (isDoubleEnter) _roomScene.CompleteAll();
+                    if (isDoubleEnter) SkipAllWait();
                     else _roomScene.Advance();
                     return true;
                 }
@@ -552,10 +531,6 @@ namespace StayOnTheLine.Forms
             Close();
         }
 
-        // -----------------------------------------------------------------
-        // Audit log + animation
-        // -----------------------------------------------------------------
-
         private void OpenAuditLog()
         {
             _audit.Open(AuditLogRepository.GetRecordsFor(OperatorName), OperatorName);
@@ -592,16 +567,11 @@ namespace StayOnTheLine.Forms
 
         private static int Lerp(int a, int b, float t) => (int)Math.Round(a + (b - a) * t);
 
-        // -----------------------------------------------------------------
-        // Layout and painting
-        // -----------------------------------------------------------------
-
         private void LayoutScene()
         {
             int W = ClientSize.Width, H = ClientSize.Height;
             if (W < 100 || H < 100) return;
 
-            // 1. Monitor art (contain-fit) and the CRT screen inside it
             Rectangle screen;
             if (_imgDesk != null)
             {
@@ -617,7 +587,6 @@ namespace StayOnTheLine.Forms
             }
             _crt.Bounds = screen;
 
-            // 2. Messenger (+ audit log sliding in from the right) inside the CRT
             float u = screen.Height / 600f;
             int header = (int)(38 * u), side = (int)(16 * u);
             int x0 = side, y0 = header;
@@ -631,7 +600,6 @@ namespace StayOnTheLine.Forms
             int auditX = x0 + w0 - auditW + (int)((1f - p) * (auditW + side * 2));
             _audit.Bounds = new Rectangle(auditX, y0, auditW, h0);
 
-            // 3. Steff at the left edge of the thread
             int ph = (int)(H * 0.84f), pw = (int)(ph * 0.75f);
             var portraitSize = new Size(pw, ph);
             if (_stef.Size != portraitSize) _stef.Size = portraitSize;
@@ -641,11 +609,8 @@ namespace StayOnTheLine.Forms
             _stef.Location = new Point(Lerp(-pw - 8, stefShown, Shapes.Ease(_stefT)), H - ph);
             _stef.Visible = _stefT > 0.001f;
 
-
-            // 4. Room scene (Charm at the desk) covers the window; back button on the monitor bezel
             _roomScene.Bounds = ClientRectangle;
 
-            // 5. Back and Pause buttons on the monitor bezel, above the screen's top-right corner
             int bezel = Math.Max(0, screen.Y - _imgRect.Y);
             int btnH = Math.Clamp((int)(bezel * 0.5f), 24, 40);
             int btnW = (int)(btnH * 3.2f);
@@ -677,7 +642,6 @@ namespace StayOnTheLine.Forms
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.DrawImage(_imgDesk, _imgRect);
 
-            // Darken the room so the monitor and characters carry the light
             using var path = new GraphicsPath();
             path.AddRectangle(ClientRectangle);
             using var vignette = new PathGradientBrush(path)
@@ -689,7 +653,6 @@ namespace StayOnTheLine.Forms
             g.FillRectangle(vignette, ClientRectangle);
         }
 
-        /// <summary>CRT backdrop and the night-desk status strip above the messenger.</summary>
         private void PaintCrt(object? sender, PaintEventArgs e)
         {
             var g = e.Graphics;
@@ -705,7 +668,6 @@ namespace StayOnTheLine.Forms
             g.DrawString($"NIGHT DESK  //  SHIFT {(_profile?.CurrentShift ?? 3):D2}", _theme.Caps, ink, strip, Shapes.Left);
             g.DrawString(_script.CallLabel, _theme.Caps, ink, strip, Shapes.Center);
 
-            // The clock occasionally shows seconds that cannot exist
             var now = _clock.Now;
             string clock = _clockGlitchTicks > 0 ? $"{now:HH:mm}:{60 + _rng.Next(40)}" : now.ToString("HH:mm:ss");
             using var clockBrush = new SolidBrush(_clockGlitchTicks > 0 ? Color.FromArgb(232, 90, 84) : MessengerTheme.CrtInk);
@@ -723,10 +685,6 @@ namespace StayOnTheLine.Forms
             using var scan = new Pen(Color.FromArgb(22, 0, 0, 0));
             for (int y = 0; y < rc.Height; y += 3) g.DrawLine(scan, 0, y, rc.Width, y);
         }
-
-        // -----------------------------------------------------------------
-        // Assets
-        // -----------------------------------------------------------------
 
         private Image? GetSprite(string key)
         {
@@ -770,7 +728,6 @@ namespace StayOnTheLine.Forms
             base.Dispose(disposing);
         }
 
-        /// <summary>Double-buffered host for the messenger and audit log.</summary>
         private sealed class CrtPanel : Panel
         {
             public CrtPanel()

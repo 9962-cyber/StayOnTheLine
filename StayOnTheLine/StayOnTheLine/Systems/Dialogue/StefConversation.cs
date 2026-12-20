@@ -4,21 +4,12 @@ using StayOnTheLine.Models.Dialogue;
 
 namespace StayOnTheLine.Systems.Dialogue
 {
-    /// <summary>
-    /// Shift 3 scripts for the records terminal threads with Stef (Records Archive), following
-    /// the Shift 3 flowchart.
-    /// Start of shift (01:50 AM, before the briefing): Stef's timestamp question, the three replies, the shared audit
-    /// log, the operator-login match, Charm walking up to the desk, and Stef's warning to keep a copy.
-    /// End of shift: Stef says an authorized account made the edits, the terminal loses her,
-    /// and Charm brings coffee.
-    /// </summary>
     public static class StefConversation
     {
         public const string StartNodeId = "intro";
         public const string EndStartNodeId = "endIntro";
         public const string Shift4StartNodeId = "s4Contact";
 
-        // Evidence flags written to OperatorProfile.AnomalyFlags
         public const string FlagIgnoredStef = "Shift3IgnoredStef";
         public const string FlagOpenedAuditLog = "Shift3OpenedAuditLog";
         public const string FlagSuspectsSharedLogin = "Shift3SuspectsSharedLogin";
@@ -31,10 +22,6 @@ namespace StayOnTheLine.Systems.Dialogue
         public const string FlagEndThreadSeen = "Shift3StefEndThreadSeen";
         public const string FlagShift4SteffUnreachable = "Shift4SteffUnreachable";
 
-        /// <summary>
-        /// Shift 4 end-shift conversation: the player tries to reach Steff on the records terminal,
-        /// the message is never delivered, and Charm rolls over to ask about it. Steff never appears.
-        /// </summary>
         public static ConversationScript Shift4EndOfShift() => new(BuildShift4EndOfShift(), Shift4StartNodeId)
         {
             CallLabel = "END OF SHIFT",
@@ -48,10 +35,6 @@ namespace StayOnTheLine.Systems.Dialogue
             EndStatus = null
         };
 
-        /// <summary>
-        /// Thread that opens on the records terminal at the start of Shift 3
-        /// ("Before call convo", 01:50 AM), before the shift briefing and Call 1.
-        /// </summary>
         public static ConversationScript MidShift() => new(Build(), StartNodeId)
         {
             CallLabel = "BEFORE SHIFT BRIEFING",
@@ -63,7 +46,6 @@ namespace StayOnTheLine.Systems.Dialogue
             EndStatus = "CONNECTION ACTIVE"
         };
 
-        /// <summary>End-of-shift thread, after Call 3 and the audit notification.</summary>
         public static ConversationScript EndOfShift() => new(BuildEndOfShift(), EndStartNodeId)
         {
             CallLabel = "END OF SHIFT",
@@ -79,7 +61,6 @@ namespace StayOnTheLine.Systems.Dialogue
         {
             return new List<DialogueNode>
             {
-                // [01:50 AM - Dispatch Center] The player receives a message on the records terminal.
                 new DialogueNode("intro",
                         Narration("[01:50 AM. A message arrives on the records terminal.]"),
                         Stef("Are you seeing strange timestamps on your end?", "stef_neutral"))
@@ -112,7 +93,6 @@ namespace StayOnTheLine.Systems.Dialogue
                         Stef("But please check the audit log when you can. I found something you should see."))
                     .Then("auditNotice"),
 
-                // [The player receives a notification about the audit log.]
                 new DialogueNode("auditNotice",
                         Sys("AUDIT LOG SHARED BY S. // RECORDS ARCHIVE") with { Cue = SceneCue.AuditNotification })
                     .Requires(new PlayerAction(
@@ -145,12 +125,10 @@ namespace StayOnTheLine.Systems.Dialogue
                         Stef("That's why I want you to preserve what you find."))
                     .Then("charmApproach"),
 
-                // Per the flowchart, closing the log without replying goes straight to Charm's question
                 new DialogueNode("closedLog",
                         Narration("[The records terminal remains active.]"))
                     .Then("charm"),
 
-                // Charm approaches the console before the player can respond
                 new DialogueNode("charmApproach",
                         Room("[Before you can respond, Charm approaches the console. You close the audit log.]"))
                     .Then("charm"),
@@ -189,7 +167,6 @@ namespace StayOnTheLine.Systems.Dialogue
                         Charm("Don't let those old records get to you. The system's always been a mess.", "charm_smile"))
                     .Then("charmLeaves"),
 
-                // Ending: Stef's last message, the line stays open
                 new DialogueNode("charmLeaves",
                         Room("[Charm gives a friendly little wave toward the records terminal and returns to her seat.]")
                             with { Cue = SceneCue.CharmLeaves },
@@ -204,7 +181,6 @@ namespace StayOnTheLine.Systems.Dialogue
         {
             return new List<DialogueNode>
             {
-                // END-SHIFT CONVERSATION: [A new message appears on the records terminal.]
                 new DialogueNode("endIntro",
                         Narration("[A new message appears on the records terminal.]"),
                         Stef("I found something else.", "stef_anxious"),
@@ -237,7 +213,6 @@ namespace StayOnTheLine.Systems.Dialogue
                         Stef("I'll stop digging for now. Just don't assume the live database tells the whole story."))
                     .Then("freeze"),
 
-                // [Before the player can send another message, the terminal freezes.]
                 new DialogueNode("freeze",
                         Narration("[Before you can send another message, the terminal freezes.]"),
                         Sys("CONNECTION LOST.") with { IsAlert = true, Cue = SceneCue.ConnectionLost })
@@ -268,7 +243,6 @@ namespace StayOnTheLine.Systems.Dialogue
         {
             return new List<DialogueNode>
             {
-                // END-SHIFT CONVERSATION — PLAYER ACTION: Attempt to contact Steff.
                 new DialogueNode(Shift4StartNodeId)
                     .Requires(new PlayerAction(
                         "PLAYER ACTION",
@@ -294,7 +268,6 @@ namespace StayOnTheLine.Systems.Dialogue
             };
         }
 
-        // Script helpers keep the node list close to the flowchart's wording
         private static ChatMessage Stef(string text, string? portrait = null) =>
             new(ChatSender.Stef, text) { Portrait = portrait };
 

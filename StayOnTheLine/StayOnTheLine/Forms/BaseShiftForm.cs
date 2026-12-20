@@ -7,14 +7,9 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Forms
 {
     /// <summary>
-    /// OOP Principles Demonstrated:
-    /// 1. INHERITANCE: Inherits from BaseGameForm, standardizing borderless fullscreen,
-    ///    double buffering, and black background across all dispatch gameplay shifts.
-    /// 2. ABSTRACTION: Serves as an abstract base for Shift 1 (Tutorial), Shift 2, and future shifts,
-    ///    handling shared audio loops, settings dialogs, and exit confirmations.
-    /// 3. POLYMORPHISM: Provides virtual and abstract lifecycle hooks (OnShiftStarted,
-    ///    OnCallSelected, OnActionExecuted, OnShiftCompleted) for scenario-specific behavior.
-    /// 4. ENCAPSULATION: Encapsulates runtime ShiftState and OperatorProfile with controlled access.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from BaseGameForm, standardizing borderless fullscreen,
+    /// double buffering, and black background across all dispatch gameplay shifts.
     /// </summary>
     public abstract class BaseShiftForm : BaseGameForm
     {
@@ -63,7 +58,6 @@ namespace StayOnTheLine.Forms
             var result = settings.ShowDialog(this);
             if (result == DialogResult.Abort)
             {
-                // Player chose to return to Main Menu from in-game settings
                 DialogResult = DialogResult.Cancel;
                 Close();
             }
@@ -75,7 +69,6 @@ namespace StayOnTheLine.Forms
 
         protected virtual void OnSettingsUpdated() { }
 
-        // Virtual & Abstract Lifecycle Hooks (Polymorphism)
         protected virtual void OnShiftStarted() { }
         protected virtual void OnCallSelected(EmergencyCall call) { }
         protected virtual void OnActionExecuted(DispatchActionType action, EmergencyCall call) { }

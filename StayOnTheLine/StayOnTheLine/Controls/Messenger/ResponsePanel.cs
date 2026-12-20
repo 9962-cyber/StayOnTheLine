@@ -7,12 +7,8 @@ using StayOnTheLine.Models.Dialogue;
 namespace StayOnTheLine.Controls.Messenger
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// The bottom of the messenger: "SELECT A RESPONSE BEFORE SENDING" with numbered options,
-    /// a player-action card (OPEN AUDIT LOG), or a locked "awaiting reply" strip. The footer
-    /// keeps SAVE LOG and, once Stef shares it, OPEN AUDIT LOG. It only raises events; the
-    /// scene decides what they mean. <see cref="PreferredHeight"/> changes with the mode so the
-    /// messenger can animate the panel open and closed.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public sealed class ResponsePanel : Control, IThemedControl
     {
@@ -56,7 +52,6 @@ namespace StayOnTheLine.Controls.Messenger
             };
         }
 
-        /// <summary>Height the panel wants for its current mode (in pixels).</summary>
         public int PreferredHeight
         {
             get
@@ -97,7 +92,6 @@ namespace StayOnTheLine.Controls.Messenger
             SetMode(Mode.Action, string.Empty, status);
         }
 
-        /// <summary>Keyboard shortcut (1/2/3) for the numbered options.</summary>
         public bool TrySelect(int index)
         {
             if (_mode != Mode.Choices || index < 0 || index >= _options.Count || !_options[index].Enabled) return false;
@@ -105,7 +99,6 @@ namespace StayOnTheLine.Controls.Messenger
             return true;
         }
 
-        /// <summary>Makes the action button work from the keyboard (Enter).</summary>
         public bool TryInvokeAction()
         {
             if (_mode != Mode.Action) return false;
@@ -150,7 +143,6 @@ namespace StayOnTheLine.Controls.Messenger
         private void Select(int index)
         {
             if (_mode != Mode.Choices) return;
-            // Lock every option at once so a double click can't send twice
             foreach (var row in _options) row.Enabled = false;
             ChoiceSelected?.Invoke(this, index);
         }
@@ -178,7 +170,6 @@ namespace StayOnTheLine.Controls.Messenger
             var t = _theme;
             int pad = t.S(12);
 
-            // Options fill the full width; they are only shown in choice mode
             for (int i = 0; i < _options.Count; i++)
             {
                 _options[i].Visible = _mode == Mode.Choices;
@@ -189,7 +180,6 @@ namespace StayOnTheLine.Controls.Messenger
             int actionW = t.S(250);
             _btnAction.Bounds = new Rectangle(Width - pad - actionW, t.S(22), actionW, t.S(46));
 
-            // Footer row pinned to the bottom of the preferred height (not the animated height)
             int footerY = Math.Max(0, PreferredHeight - t.S(34));
             _btnSave.Bounds = new Rectangle(pad, footerY, t.S(92), t.S(24));
             _btnAudit.Bounds = new Rectangle(_btnSave.Right + t.S(8), footerY, t.S(160), t.S(24));

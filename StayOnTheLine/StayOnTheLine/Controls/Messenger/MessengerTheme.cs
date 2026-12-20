@@ -7,24 +7,13 @@ using StayOnTheLine.Systems;
 
 namespace StayOnTheLine.Controls.Messenger
 {
-    /// <summary>
-    /// OOP Principle: ABSTRACTION
-    /// Anything inside the messenger that redraws itself for a new scale/font set.
-    /// </summary>
     public interface IThemedControl
     {
         void ApplyTheme(MessengerTheme theme);
     }
 
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Palette and scaled fonts for the retro messenger. One instance per scale; the scene
-    /// swaps in a new theme when the window size changes and disposes the old fonts.
-    /// IM FELL is used for prose, Consolas for terminal/system text (see FontManager fallbacks).
-    /// </summary>
     public sealed class MessengerTheme : IDisposable
     {
-        // Window chrome
         public static readonly Color WindowBack = Color.FromArgb(236, 234, 227);
         public static readonly Color ThreadBack = Color.FromArgb(243, 242, 237);
         public static readonly Color PanelBack = Color.FromArgb(230, 228, 221);
@@ -34,7 +23,6 @@ namespace StayOnTheLine.Controls.Messenger
         public static readonly Color HeaderPinkTop = Color.FromArgb(249, 224, 234);
         public static readonly Color HeaderPinkBottom = Color.FromArgb(234, 202, 217);
 
-        // Bubbles: Stef's are dusty pink, the player's pale blue
         public static readonly Color IncomingFill = Color.FromArgb(243, 204, 221);
         public static readonly Color IncomingEdge = Color.FromArgb(210, 146, 176);
         public static readonly Color IncomingText = Color.FromArgb(70, 26, 42);
@@ -42,7 +30,6 @@ namespace StayOnTheLine.Controls.Messenger
         public static readonly Color OutgoingEdge = Color.FromArgb(138, 180, 220);
         public static readonly Color OutgoingText = Color.FromArgb(22, 42, 68);
 
-        // Text
         public static readonly Color Ink = Color.FromArgb(40, 40, 44);
         public static readonly Color MutedInk = Color.FromArgb(118, 118, 124);
         public static readonly Color SystemInk = Color.FromArgb(44, 96, 68);
@@ -73,15 +60,10 @@ namespace StayOnTheLine.Controls.Messenger
             MonoSmall = FontManager.GetMonospaceFont(7f * Scale);
         }
 
-        /// <summary>Scales a design-unit length to pixels.</summary>
         public int S(float units) => (int)Math.Round(units * Scale);
 
         public float F(float units) => units * Scale;
 
-        /// <summary>
-        /// Applies the theme children-first, so a container that lays out from its children's
-        /// measurements (thread, response panel) sees their new fonts.
-        /// </summary>
         public static void ApplyTo(Control root, MessengerTheme theme)
         {
             foreach (Control child in root.Controls)
@@ -102,7 +84,6 @@ namespace StayOnTheLine.Controls.Messenger
         }
     }
 
-    /// <summary>Shared drawing helpers for the messenger controls.</summary>
     internal static class Shapes
     {
         public static GraphicsPath Rounded(RectangleF r, float radius)
@@ -130,7 +111,6 @@ namespace StayOnTheLine.Controls.Messenger
 
         public static float Ease(float t) => t * t * (3f - 2f * t);
 
-        /// <summary>Generic contact silhouette (grey square, head and shoulders).</summary>
         public static void DrawAvatar(Graphics g, RectangleF r)
         {
             using (var bg = new SolidBrush(Color.FromArgb(150, 156, 166)))

@@ -2,11 +2,6 @@ using System;
 
 namespace StayOnTheLine.Models
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Encapsulates the complete state, dialogue tree, telemetry,
-    /// and action responses of an emergency dispatch trunk line.
-    /// </summary>
     public class EmergencyCall
     {
         public int SlotNumber { get; set; } = 1;
@@ -18,7 +13,6 @@ namespace StayOnTheLine.Models
         public int TrustPercentage { get; set; } = 80;
         public CallQueueStatus Status { get; set; } = CallQueueStatus.Waiting;
 
-        // Action Responses (shown in CRT terminal)
         public string AskResponse { get; set; } = string.Empty;
         public string LogResponse { get; set; } = string.Empty;
         public string TraceResponse { get; set; } = string.Empty;
@@ -26,7 +20,6 @@ namespace StayOnTheLine.Models
         public string HoldResponse { get; set; } = string.Empty;
         public string FlagResponse { get; set; } = string.Empty;
 
-        // Supervisor Guidance (Krisha Narciso in Shift 1)
         public string SupervisorHint { get; set; } = string.Empty;
         public string SupervisorAsk { get; set; } = string.Empty;
         public string SupervisorLog { get; set; } = string.Empty;
@@ -35,7 +28,6 @@ namespace StayOnTheLine.Models
         public string SupervisorHold { get; set; } = string.Empty;
         public string SupervisorFlag { get; set; } = string.Empty;
 
-        // Game Logic State
         public CallStage Stage { get; set; } = CallStage.Ringing;
         public int PanicPercentage { get; set; } = 30;
         public bool IdentityVerified { get; set; } = false;

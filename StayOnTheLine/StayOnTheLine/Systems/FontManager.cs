@@ -3,16 +3,6 @@ using System.Runtime.InteropServices;
 
 namespace StayOnTheLine.Systems
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Encapsulates custom font loading, GDI resources, and font caching
-    /// following the Single Responsibility Principle.
-    ///
-    /// The game's type is IM FELL DW Pica SC everywhere. The font files ship in Assets/Fonts and are
-    /// not installed on the player's PC, so they are registered with Windows for this process at
-    /// startup: that lets <c>new Font("IM FELL DW Pica SC", ...)</c> in the designer files, Labels and
-    /// TextRenderer find the real font instead of silently falling back to a system sans-serif.
-    /// </summary>
     public static class FontManager
     {
         public const string FamilyName = "IM FELL DW Pica SC";
@@ -33,10 +23,6 @@ namespace StayOnTheLine.Systems
             InitializeFonts();
         }
 
-        /// <summary>
-        /// Call first thing at startup, before any form creates a font, so every by-name font
-        /// request already sees IM FELL DW Pica SC.
-        /// </summary>
         public static void EnsureLoaded() { }
 
         private static void InitializeFonts()
@@ -61,7 +47,6 @@ namespace StayOnTheLine.Systems
                     string path = Path.Combine(fontsDir, file);
                     if (!File.Exists(path)) continue;
 
-                    // Visible to GDI (Labels, TextRenderer) and to by-name lookups, for this process only
                     try { AddFontResourceEx(path, FR_PRIVATE, IntPtr.Zero); } catch { }
                 }
 
@@ -74,13 +59,9 @@ namespace StayOnTheLine.Systems
             }
             catch
             {
-                // Fallback gracefully to system fonts
             }
         }
 
-        /// <summary>
-        /// Retrieves the IM FELL DW Pica SC font with fallback to installed system font or Georgia.
-        /// </summary>
         public static Font GetSmallCapsFont(float size, FontStyle style = FontStyle.Regular)
         {
             if (s_imFellSCFamily != null)
@@ -93,18 +74,12 @@ namespace StayOnTheLine.Systems
                 ?? new Font(FontFamily.GenericSerif, size, style, GraphicsUnit.Point);
         }
 
-        /// <summary>Spoken and written dialogue: upright IM FELL DW Pica SC.</summary>
         public static Font GetDialogueFont(float size) => GetSmallCapsFont(size);
 
-        /// <summary>Body text. The whole game uses IM FELL DW Pica SC.</summary>
         public static Font GetRegularFont(float size, FontStyle style = FontStyle.Regular) => GetSmallCapsFont(size, style);
 
-        /// <summary>Emphasis (taglines, stage directions): IM FELL DW Pica SC, slanted.</summary>
         public static Font GetItalicFont(float size) => GetSmallCapsFont(size, FontStyle.Italic);
 
-        /// <summary>
-        /// Terminal / system text: Consolas, falling back to the generic monospace font.
-        /// </summary>
         public static Font GetMonospaceFont(float size, FontStyle style = FontStyle.Regular)
         {
             return TryCreateInstalled("Consolas", size, style)
@@ -112,7 +87,6 @@ namespace StayOnTheLine.Systems
                 ?? new Font(FontFamily.GenericMonospace, size, style, GraphicsUnit.Point);
         }
 
-        // GDI+ silently substitutes a missing family, so compare the resolved name
         private static Font? TryCreateInstalled(string family, float size, FontStyle style)
         {
             try

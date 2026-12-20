@@ -2,11 +2,6 @@ using System;
 
 namespace StayOnTheLine.Models
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Tracks runtime shift resources, available patrol units,
-    /// logged calls, and investigation score.
-    /// </summary>
     public class ShiftState
     {
         private int _availableUnits = 3;

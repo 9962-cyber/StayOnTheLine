@@ -7,11 +7,8 @@ using StayOnTheLine.Models.Dialogue;
 namespace StayOnTheLine.Controls.Messenger
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// The scrolling message history. Stacks <see cref="ChatEntry"/> rows, eases the view down
-    /// to each new message, animates rows in and handles the mouse wheel itself (via a message
-    /// filter, since the rows never take focus). Clicking anywhere raises <see cref="Control.Click"/>
-    /// so the scene can use it to skip a wait.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public sealed class ChatThreadPanel : Control, IThemedControl, IMessageFilter
     {
@@ -115,7 +112,7 @@ namespace StayOnTheLine.Controls.Messenger
             if (_typing.Visible)
                 _typing.Location = new Point(0, (_typing.Tag is int top ? top : 0) - offset);
             ResumeLayout(false);
-            Invalidate(); // scrollbar thumb
+            Invalidate();
         }
 
         private void OnAnimationTick(object? sender, EventArgs e)
@@ -168,7 +165,6 @@ namespace StayOnTheLine.Controls.Messenger
             e.Graphics.Clear(BackColor);
             if (_contentHeight <= Height || _theme == null) return;
 
-            // Thin scrollbar thumb on the right edge
             float ratio = Height / (float)_contentHeight;
             float thumbH = Math.Max(_theme.F(24), Height * ratio);
             float thumbY = MaxScroll <= 0 ? 0 : (Height - thumbH) * (_scroll / MaxScroll);

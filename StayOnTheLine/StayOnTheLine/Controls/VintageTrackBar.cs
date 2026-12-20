@@ -7,9 +7,8 @@ using System.Windows.Forms;
 namespace StayOnTheLine.Controls
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION & EXTENSION
-    /// Custom-painted vintage analog slider control styled for 1990s civil defense terminal equipment.
-    /// Replaces standard generic WinForms TrackBar with an authentic antique brass/ink finish.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public class VintageTrackBar : Control
     {
@@ -193,7 +192,6 @@ namespace StayOnTheLine.Controls
             int trackHeight = 4;
             int trackTop = centerY - (trackHeight / 2);
 
-            // 1. Draw Tick Marks
             using (var tickPen = new Pen(Color.FromArgb(130, 110, 85), 1f))
             {
                 int[] ticks = { 0, 25, 50, 75, 100 };
@@ -205,7 +203,6 @@ namespace StayOnTheLine.Controls
                 }
             }
 
-            // 2. Draw Track Groove
             var trackRect = new Rectangle(trackPadding, trackTop, trackWidth, trackHeight);
             using (var trackBrush = new SolidBrush(Color.FromArgb(50, 38, 25)))
             {
@@ -216,7 +213,6 @@ namespace StayOnTheLine.Controls
                 g.DrawRectangle(trackBorderPen, trackRect);
             }
 
-            // 3. Draw Active Track Fill
             float activeFrac = (_maximum == _minimum) ? 0f : (float)(_value - _minimum) / (_maximum - _minimum);
             int activeWidth = (int)(activeFrac * trackWidth);
             if (activeWidth > 0)
@@ -230,19 +226,16 @@ namespace StayOnTheLine.Controls
                 g.FillRectangle(activeBrush, activeRect);
             }
 
-            // 4. Draw Thumb Knob
             int thumbX = trackPadding + (int)(activeFrac * trackWidth);
             int thumbWidth = 14;
             int thumbHeight = 22;
             var thumbRect = new Rectangle(thumbX - (thumbWidth / 2), centerY - (thumbHeight / 2), thumbWidth, thumbHeight);
 
-            // Subtle drop shadow
             using (var shadowBrush = new SolidBrush(Color.FromArgb(60, 0, 0, 0)))
             {
                 g.FillRectangle(shadowBrush, thumbRect.X + 2, thumbRect.Y + 2, thumbRect.Width, thumbRect.Height);
             }
 
-            // Brass thumb body gradient
             Color topColor = _isHovered || _isDragging ? Color.FromArgb(225, 198, 155) : Color.FromArgb(200, 175, 135);
             Color botColor = _isHovered || _isDragging ? Color.FromArgb(170, 140, 98) : Color.FromArgb(145, 118, 80);
 
@@ -251,13 +244,11 @@ namespace StayOnTheLine.Controls
                 g.FillRectangle(thumbBrush, thumbRect);
             }
 
-            // Dark ink border
             using (var thumbPen = new Pen(Color.FromArgb(42, 28, 16), 1.4f))
             {
                 g.DrawRectangle(thumbPen, thumbRect);
             }
 
-            // Vertical grip notches on thumb
             using (var notchPen = new Pen(Color.FromArgb(75, 55, 35), 1f))
             {
                 g.DrawLine(notchPen, thumbRect.X + 4, thumbRect.Y + 4, thumbRect.X + 4, thumbRect.Bottom - 5);

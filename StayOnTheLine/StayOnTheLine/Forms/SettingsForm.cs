@@ -10,18 +10,15 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Forms
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION & POLYMORPHISM
-    /// Encapsulates player preferences modal interface, real-time audio calibration,
-    /// teletype print speed adjustments, persistent JSON storage, and station archive purge operations.
-    /// Features an archival collapsible accordion ledger, transparent vintage control styling,
-    /// non-boxy contrasting buttons, and a deeply darkened CRT room backdrop matching New Shift (OperatorArchiveForm).
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Form.
     /// </summary>
     public partial class SettingsForm : Form
     {
         private GameSettings _pendingSettings;
         private readonly GameSettings _initialSettings;
         private bool _isInitializing = true;
-        private int _expandedSection = 0; // 0 = Audio, 1 = Teletype, 2 = Archive, -1 = All Collapsed
+        private int _expandedSection = 0;
         private int _hoveredRowIndex = -1;
         private readonly Panel[] _rowPanels;
 
@@ -30,7 +27,7 @@ namespace StayOnTheLine.Forms
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= 0x02000000; // WS_EX_COMPOSITED: smooth hardware/OS-level double buffering
+                cp.ExStyle |= 0x02000000;
                 return cp;
             }
         }
@@ -74,18 +71,6 @@ namespace StayOnTheLine.Forms
             _isInitializing = false;
         }
 
-        // ---------------------------------------------------------------
-        //  Exit button (shown only when ShowExitButton = true)
-        // ---------------------------------------------------------------
-        /// <summary>
-        /// Set to true before calling ShowDialog() from the Tutorial form.
-        /// Adds an "EXIT TO MAIN MENU" button; clicking it returns DialogResult.Abort
-        /// so the caller knows to close itself as well.
-        /// </summary>
-        /// <summary>
-        /// Optional operator profile reference passed when opened during active shift gameplay.
-        /// When saving progress on exit, this profile is committed to the station archives.
-        /// </summary>
         [Browsable(false)]
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         public OperatorProfile? CurrentProfile { get; set; }
@@ -118,13 +103,11 @@ namespace StayOnTheLine.Forms
             catch { }
         }
 
-        // Fits the 1920x1080 ledger design to the player's monitor
         private DesignScaler? _scaler;
         private float LayoutFactor => _scaler?.Factor ?? 1f;
 
         private void SettingsForm_Load(object sender, EventArgs e)
         {
-            // Created on load so the optional Exit button (added before ShowDialog) is included
             _scaler = new DesignScaler(this);
             CenterLedger();
             AudioManager.Instance.PlayPaperRustle();
@@ -168,13 +151,11 @@ namespace StayOnTheLine.Forms
             var rect = ClientRectangle;
             if (rect.Width <= 0 || rect.Height <= 0) return;
 
-            // 1. Extra dark backdrop overlay (84% opacity) to deeply darken the room behind the settings ledger
             using (var darkOverlay = new SolidBrush(Color.FromArgb(215, 0, 0, 0)))
             {
                 g.FillRectangle(darkOverlay, rect);
             }
 
-            // 2. Analog CRT Vignette (shadowing the 4 corners of the dispatcher office)
             using (var path = new GraphicsPath())
             {
                 path.AddRectangle(rect);
@@ -185,7 +166,6 @@ namespace StayOnTheLine.Forms
                 g.FillRectangle(pgb, rect);
             }
 
-            // 3. Analog CRT Scanlines
             using var scanlinePen = new Pen(Color.FromArgb(18, 0, 0, 0), 1f);
             for (int y = 0; y < rect.Height; y += 4)
             {
@@ -195,10 +175,6 @@ namespace StayOnTheLine.Forms
 
         private Image? _parchmentSource;
 
-        /// <summary>
-        /// Pre-stretches the parchment to the panel's exact size. With a live Stretch layout,
-        /// transparent labels repaint a mis-scaled slice of the texture and show as patchy boxes.
-        /// </summary>
         private void BakeParchment()
         {
             if (_parchmentSource == null || pnlParchmentContainer.Width <= 0 || pnlParchmentContainer.Height <= 0) return;
@@ -245,7 +221,6 @@ namespace StayOnTheLine.Forms
                     }
                 }
 
-                // Load dark room background
                 string roomBg = Path.Combine(basePath, "Assets", "loadingandmainscreen_bg.png");
                 if (!File.Exists(roomBg))
                     roomBg = Path.Combine(Directory.GetCurrentDirectory(), "Assets", "loadingandmainscreen_bg.png");
@@ -270,7 +245,6 @@ namespace StayOnTheLine.Forms
             lblSectionTitle.Font = FontManager.GetSmallCapsFont(20F, FontStyle.Bold);
             lblTagline.Font = FontManager.GetItalicFont(13F);
 
-            // Row 01
             lblRow1Num.Font = FontManager.GetSmallCapsFont(20F, FontStyle.Bold);
             lblRow1Title.Font = FontManager.GetSmallCapsFont(18F, FontStyle.Bold);
             lblRow1Summary.Font = FontManager.GetItalicFont(13F);
@@ -286,7 +260,6 @@ namespace StayOnTheLine.Forms
             lblSfx.Font = FontManager.GetSmallCapsFont(11F, FontStyle.Bold);
             lblSfxVal.Font = FontManager.GetSmallCapsFont(12.5F, FontStyle.Bold);
 
-            // Row 02
             lblRow2Num.Font = FontManager.GetSmallCapsFont(20F, FontStyle.Bold);
             lblRow2Title.Font = FontManager.GetSmallCapsFont(18F, FontStyle.Bold);
             lblRow2Summary.Font = FontManager.GetItalicFont(13F);
@@ -297,7 +270,6 @@ namespace StayOnTheLine.Forms
             btnSpeedStandard.Font = FontManager.GetSmallCapsFont(9.5F, FontStyle.Bold);
             btnSpeedInstant.Font = FontManager.GetSmallCapsFont(9.5F, FontStyle.Bold);
 
-            // Row 03
             lblRow3Num.Font = FontManager.GetSmallCapsFont(20F, FontStyle.Bold);
             lblRow3Title.Font = FontManager.GetSmallCapsFont(18F, FontStyle.Bold);
             lblRow3Summary.Font = FontManager.GetItalicFont(13F);
@@ -307,7 +279,6 @@ namespace StayOnTheLine.Forms
             lblPersistentInfo.Font = FontManager.GetItalicFont(11.5F);
             btnPurgeAll.Font = FontManager.GetSmallCapsFont(12F, FontStyle.Bold);
 
-            // Footer
             lblFooterHelp.Font = FontManager.GetItalicFont(11.5F);
             btnCancel.Font = FontManager.GetSmallCapsFont(11.5F, FontStyle.Bold);
             btnApply.Font = FontManager.GetSmallCapsFont(12F, FontStyle.Bold);
@@ -328,27 +299,18 @@ namespace StayOnTheLine.Forms
             return path;
         }
 
-        /// <summary>
-        /// Toggles section state: if already open, collapses it; otherwise expands it.
-        /// </summary>
         public void ToggleSection(int index, bool playSound = true)
         {
             if (_expandedSection == index)
             {
-                // Uncollapse / close currently open section
                 SetExpandedSection(-1, playSound);
             }
             else
             {
-                // Expand clicked section
                 SetExpandedSection(index, playSound);
             }
         }
 
-        /// <summary>
-        /// Sets the expanded accordion row (0, 1, 2) or collapses all (-1).
-        /// Spacing is dynamically distributed inside pnlRowsContainer.
-        /// </summary>
         public void SetExpandedSection(int index, bool playSound = true)
         {
             if (index < -1 || index >= 3) return;
@@ -382,7 +344,6 @@ namespace StayOnTheLine.Forms
             lblRow2Toggle.ForeColor = (_expandedSection == 1) ? Color.FromArgb(170, 45, 25) : Color.FromArgb(70, 50, 30);
             lblRow3Toggle.ForeColor = (_expandedSection == 2) ? Color.FromArgb(170, 45, 25) : Color.FromArgb(70, 50, 30);
 
-            // Clean header when expanded - hide summary while active file is open
             lblRow1Summary.Visible = (_expandedSection != 0);
             lblRow2Summary.Visible = (_expandedSection != 1);
             lblRow3Summary.Visible = (_expandedSection != 2);
@@ -405,7 +366,6 @@ namespace StayOnTheLine.Forms
 
         private void UpdateSummaryTexts()
         {
-            // Auto-position summary labels right after their titles to prevent any overlap
             float f = LayoutFactor;
             int lead = (int)(18 * f), trail = (int)(10 * f), minW = (int)(200 * f);
 
@@ -422,7 +382,6 @@ namespace StayOnTheLine.Forms
             lblRow2Summary.BringToFront();
             lblRow3Summary.BringToFront();
 
-            // Row 1 Summary
             if (_pendingSettings.IsMuted)
             {
                 lblRow1Summary.Text = "[ ALL FREQUENCIES MUTED ]";
@@ -434,7 +393,6 @@ namespace StayOnTheLine.Forms
                 lblRow1Summary.ForeColor = Color.FromArgb(55, 38, 22);
             }
 
-            // Row 2 Summary
             string cadenceName = _pendingSettings.PrintSpeed switch
             {
                 TextSpeed.Slow => "Slow (65ms / char)",
@@ -443,7 +401,6 @@ namespace StayOnTheLine.Forms
             };
             lblRow2Summary.Text = $"Active Cadence: {cadenceName}";
 
-            // Row 3 Summary
             lblRow3Summary.Text = "3 Shift Slots  ·  Persistent Protocol Saves/settings.json";
         }
 
@@ -477,7 +434,6 @@ namespace StayOnTheLine.Forms
                     bool isHovered = (_hoveredRowIndex == capturedIndex);
                     var rect = _rowPanels[capturedIndex].ClientRectangle;
 
-                    // Subtle translucent ledger wash (allows parchment texture and watermark to shine through, matching New Shift)
                     Color washColor;
                     if (isExpanded)
                     {
@@ -497,7 +453,6 @@ namespace StayOnTheLine.Forms
                         e.Graphics.FillRectangle(washBrush, rect);
                     }
 
-                    // Archival ledger horizontal divider rules
                     using (var linePen = new Pen(isExpanded
                         ? Color.FromArgb(170, 70, 48, 28)
                         : Color.FromArgb(90, 125, 100, 75), isExpanded ? 1.5f : 1f))
@@ -506,7 +461,6 @@ namespace StayOnTheLine.Forms
                         e.Graphics.DrawLine(linePen, 0, rect.Height - 1, rect.Width, rect.Height - 1);
                     }
 
-                    // Left red archival spine accent for expanded or hovered row
                     if (isExpanded || isHovered)
                     {
                         using var stripBrush = new SolidBrush(isExpanded
@@ -515,7 +469,6 @@ namespace StayOnTheLine.Forms
                         e.Graphics.FillRectangle(stripBrush, 0, 0, isExpanded ? 5 : 3, rect.Height);
                     }
 
-                    // Subtle perimeter border if hovered
                     if (isHovered && !isExpanded)
                     {
                         using var hoverPen = new Pen(Color.FromArgb(130, 95, 70, 45), 1f);
@@ -527,7 +480,6 @@ namespace StayOnTheLine.Forms
 
         private void SetupCustomCardPainting()
         {
-            // Clear default WinForms Label text on all custom-painted controls to prevent duplicate/ghosted text
             lblRow1Toggle.Text = string.Empty;
             lblRow2Toggle.Text = string.Empty;
             lblRow3Toggle.Text = string.Empty;
@@ -539,7 +491,6 @@ namespace StayOnTheLine.Forms
             btnCancel.Text = string.Empty;
             btnApply.Text = string.Empty;
 
-            // Row Toggles - Soft rounded pill badge
             Label[] toggles = { lblRow1Toggle, lblRow2Toggle, lblRow3Toggle };
             for (int i = 0; i < toggles.Length; i++)
             {
@@ -577,7 +528,6 @@ namespace StayOnTheLine.Forms
                         : (isHovered ? Color.FromArgb(150, 110, 80) : Color.FromArgb(120, 95, 70)), isExpanded ? 1.5f : 1f);
                     e.Graphics.DrawPath(pen, path);
 
-                    // Single-pass clean text rendering
                     string toggleText = isExpanded ? "▲ ACTIVE FILE" : "▼ OPEN FILE";
                     Color textColor = isExpanded
                         ? Color.FromArgb(170, 45, 25)
@@ -596,7 +546,6 @@ namespace StayOnTheLine.Forms
                 toggle.MouseLeave += (s, e) => toggle.Invalidate();
             }
 
-            // Mute checkbox button - Soft rounded corners
             chkMuteAll.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -629,7 +578,6 @@ namespace StayOnTheLine.Forms
                     : (isHovered ? Color.FromArgb(160, 70, 45) : Color.FromArgb(125, 95, 70)), 1.5f);
                 e.Graphics.DrawPath(pen, path);
 
-                // Single-pass clean text rendering
                 string muteText = _pendingSettings.IsMuted ? "[ ✕ ] ALL FREQUENCIES MUTED" : "[   ] MUTE ALL FREQUENCIES";
                 Color textColor = _pendingSettings.IsMuted
                     ? Color.FromArgb(250, 235, 220)
@@ -644,7 +592,6 @@ namespace StayOnTheLine.Forms
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             };
 
-            // Speed selection cards - Soft rounded corners & gold frame
             Label[] speedCards = { btnSpeedSlow, btnSpeedStandard, btnSpeedInstant };
             string[] speedCardTexts = {
                 "SLOW|65 ms / char|Authentic manual typewriter cadence. Deliberate character printing.",
@@ -696,12 +643,10 @@ namespace StayOnTheLine.Forms
                         e.Graphics.DrawPath(innerPen, innerPath);
                     }
 
-                    // Single-pass clean text rendering
                     Color textColor = isActive
                         ? Color.FromArgb(248, 244, 232)
                         : (isHovered ? Color.FromArgb(140, 50, 30) : Color.FromArgb(45, 30, 15));
 
-                    // Title / speed / description, each in its own size so the card reads at a glance
                     string[] parts = speedCardTexts[cardIdx].Split('|');
                     float k = card.Font.Size / 9.5f;
                     using var fontTitle = FontManager.GetSmallCapsFont(15f * k, FontStyle.Bold);
@@ -727,7 +672,6 @@ namespace StayOnTheLine.Forms
                 };
             }
 
-            // Advisory Card - Rounded dashed hazard border
             pnlPurgeAdvisoryCard.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -744,7 +688,6 @@ namespace StayOnTheLine.Forms
                 e.Graphics.DrawPath(pen, path);
             };
 
-            // Purge All Button - Rounded hazard button
             btnPurgeAll.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -775,7 +718,6 @@ namespace StayOnTheLine.Forms
                     e.Graphics.DrawPath(innerPen, innerPath);
                 }
 
-                // Single-pass clean text rendering
                 Color textColor = isHovered
                     ? Color.FromArgb(252, 244, 238)
                     : Color.FromArgb(165, 38, 22);
@@ -789,7 +731,6 @@ namespace StayOnTheLine.Forms
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             };
 
-            // Discard (Cancel) Button - Warm contrasting aged parchment plaque with soft rounded edges
             btnCancel.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -806,7 +747,6 @@ namespace StayOnTheLine.Forms
                     e.Graphics.FillPath(bgBrush, path);
                 }
 
-                // Outer antique sepia border
                 using (var borderPen = new Pen(isHovered
                     ? Color.FromArgb(160, 65, 45)
                     : Color.FromArgb(135, 105, 75), 1.5f))
@@ -814,7 +754,6 @@ namespace StayOnTheLine.Forms
                     e.Graphics.DrawPath(borderPen, path);
                 }
 
-                // Inner subtle debossed highlight frame
                 var innerRect = new Rectangle(2, 2, btnCancel.Width - 5, btnCancel.Height - 5);
                 using (var innerPath = CreateRoundedPath(innerRect, 4))
                 using (var innerPen = new Pen(Color.FromArgb(90, 255, 255, 255), 1f))
@@ -822,7 +761,6 @@ namespace StayOnTheLine.Forms
                     e.Graphics.DrawPath(innerPen, innerPath);
                 }
 
-                // Single-pass clean text rendering
                 Color textColor = isHovered ? Color.FromArgb(160, 45, 30) : Color.FromArgb(42, 28, 16);
                 TextRenderer.DrawText(
                     e.Graphics,
@@ -833,7 +771,6 @@ namespace StayOnTheLine.Forms
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             };
 
-            // Apply & Save Button - Dark chocolate archival ink seal with gold rounded frame
             btnApply.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -850,7 +787,6 @@ namespace StayOnTheLine.Forms
                     e.Graphics.FillPath(bgBrush, path);
                 }
 
-                // Outer antique gold border
                 using (var borderPen = new Pen(isHovered
                     ? Color.FromArgb(215, 175, 115)
                     : Color.FromArgb(185, 145, 95), 1.5f))
@@ -858,7 +794,6 @@ namespace StayOnTheLine.Forms
                     e.Graphics.DrawPath(borderPen, path);
                 }
 
-                // Inner delicate gold highlight
                 var innerRect = new Rectangle(2, 2, btnApply.Width - 5, btnApply.Height - 5);
                 using (var innerPath = CreateRoundedPath(innerRect, 4))
                 using (var innerPen = new Pen(Color.FromArgb(70, 220, 180, 130), 1f))
@@ -866,7 +801,6 @@ namespace StayOnTheLine.Forms
                     e.Graphics.DrawPath(innerPen, innerPath);
                 }
 
-                // Single-pass clean text rendering
                 Color textColor = isHovered ? Color.FromArgb(255, 230, 180) : Color.FromArgb(248, 244, 232);
                 TextRenderer.DrawText(
                     e.Graphics,
@@ -931,7 +865,6 @@ namespace StayOnTheLine.Forms
 
         private void WireButtonEvents()
         {
-            // Wire row hover tracking
             for (int i = 0; i < 3; i++)
             {
                 int capturedIndex = i;
@@ -952,11 +885,9 @@ namespace StayOnTheLine.Forms
                 }
             }
 
-            // Close button
             lblClose.MouseEnter += (s, e) => lblClose.ForeColor = Color.FromArgb(160, 30, 20);
             lblClose.MouseLeave += (s, e) => lblClose.ForeColor = Color.FromArgb(40, 25, 12);
 
-            // Mute checkbox hover
             chkMuteAll.MouseEnter += (s, e) =>
             {
                 if (!_pendingSettings.IsMuted) chkMuteAll.ForeColor = Color.FromArgb(160, 70, 45);
@@ -968,12 +899,10 @@ namespace StayOnTheLine.Forms
                 chkMuteAll.Invalidate();
             };
 
-            // Speed cards hover
             WireSpeedHover(btnSpeedSlow, TextSpeed.Slow);
             WireSpeedHover(btnSpeedStandard, TextSpeed.Standard);
             WireSpeedHover(btnSpeedInstant, TextSpeed.Instant);
 
-            // Cancel (Discard) button hover
             btnCancel.MouseEnter += (s, e) =>
             {
                 AudioManager.Instance.PlayFrequencyBlip();
@@ -986,7 +915,6 @@ namespace StayOnTheLine.Forms
                 btnCancel.Invalidate();
             };
 
-            // Apply button hover
             btnApply.MouseEnter += (s, e) =>
             {
                 AudioManager.Instance.PlayFrequencyBlip();
@@ -999,7 +927,6 @@ namespace StayOnTheLine.Forms
                 btnApply.Invalidate();
             };
 
-            // Purge All button hover
             btnPurgeAll.MouseEnter += (s, e) =>
             {
                 AudioManager.Instance.PlayFrequencyBlip();
@@ -1132,10 +1059,9 @@ namespace StayOnTheLine.Forms
             if (btnExit != null)
             {
                 btnExit.Visible = true;
-                return; // already built
+                return;
             }
 
-            // Position it to the left of DISCARD (740), matching same height
             btnExit = new Label
             {
                 BackColor = Color.FromArgb(214, 202, 178),
@@ -1151,7 +1077,6 @@ namespace StayOnTheLine.Forms
                 UseMnemonic = false
             };
 
-            // Paint – parchment-tan style with red/amber contrasting border
             btnExit.Paint += (s, e) =>
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
@@ -1186,7 +1111,6 @@ namespace StayOnTheLine.Forms
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix);
             };
 
-            // Hover audio + repaint
             btnExit.MouseEnter += (s, e) =>
             {
                 AudioManager.Instance.PlayFrequencyBlip();
@@ -1197,7 +1121,6 @@ namespace StayOnTheLine.Forms
                 btnExit.Invalidate();
             };
 
-            // Click – open confirmation overlay on top of the darkened settings ledger
             btnExit.Click += (s, e) =>
             {
                 AudioManager.Instance.PlayFrequencyBlip();
@@ -1207,9 +1130,6 @@ namespace StayOnTheLine.Forms
             pnlParchmentContainer.Controls.Add(btnExit);
         }
 
-        // ------------------------------------------------------------------
-        //  EXIT CONFIRMATION OVERLAY (Darkened screen + Save & Return / Discard / Resume)
-        // ------------------------------------------------------------------
         private Panel? pnlConfirmOverlay;
         private Label? lblConfirmTitle;
         private Label? lblConfirmSub;
@@ -1228,9 +1148,8 @@ namespace StayOnTheLine.Forms
                 Visible = false,
                 Cursor = Cursors.Default
             };
-            pnlConfirmOverlay.Click += (s, e) => { /* absorb */ };
+            pnlConfirmOverlay.Click += (s, e) => { };
 
-            // Vignette painting so the settings screen is visibly darkened behind it
             pnlConfirmOverlay.Paint += (s, ev) =>
             {
                 var g = ev.Graphics;
@@ -1243,7 +1162,6 @@ namespace StayOnTheLine.Forms
                 pgb.FocusScales = new PointF(0.45f, 0.35f);
                 g.FillRectangle(pgb, rc);
 
-                // Analog CRT scanlines
                 using var scanPen = new Pen(Color.FromArgb(20, 0, 0, 0), 1f);
                 for (int y = 0; y < rc.Height; y += 4)
                 {
@@ -1427,7 +1345,6 @@ namespace StayOnTheLine.Forms
 
         private void btnCancel_Click(object sender, EventArgs e)
         {
-            // Revert audio settings to original before dialog opened
             AudioManager.Instance.ApplySettings(_initialSettings);
             AudioManager.Instance.PlayFrequencyBlip();
             DialogResult = DialogResult.Cancel;

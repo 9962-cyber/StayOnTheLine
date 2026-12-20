@@ -7,10 +7,8 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Controls.Messenger
 {
     /// <summary>
-    /// OOP Principles: INHERITANCE & POLYMORPHISM
-    /// Base for the messenger's clickable controls: owns hover/pressed state, the click
-    /// sound and double buffering; subclasses only override <see cref="PaintControl"/>.
-    /// Not focusable, so keyboard shortcuts stay with the scene form.
+    /// OOP Principle: INHERITANCE
+    /// Base class RetroControlBase inherits from Control. Derived button and choice controls inherit from RetroControlBase.
     /// </summary>
     public abstract class RetroControlBase : Control, IThemedControl
     {
@@ -58,9 +56,6 @@ namespace StayOnTheLine.Controls.Messenger
         protected abstract void PaintControl(Graphics g, MessengerTheme t, Rectangle bounds);
     }
 
-    /// <summary>
-    /// A numbered response row ("01  Some records have been inconsistent.").
-    /// </summary>
     public sealed class OptionRowButton : RetroControlBase
     {
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
@@ -94,11 +89,6 @@ namespace StayOnTheLine.Controls.Messenger
         }
     }
 
-    /// <summary>
-    /// Beveled, Windows-98-style command button (SAVE LOG, OPEN AUDIT LOG).
-    /// <see cref="Primary"/> gives the larger blue action style; <see cref="Pulse"/> draws a red
-    /// attention ring while a new notification is waiting.
-    /// </summary>
     public sealed class BevelButton : RetroControlBase
     {
         private float _pulse;
@@ -137,7 +127,6 @@ namespace StayOnTheLine.Controls.Messenger
                 g.FillRectangle(fill, r);
             }
 
-            // Bevel: light top-left, dark bottom-right (swapped while pressed)
             Color light = Color.White, dark = Color.FromArgb(118, 118, 122);
             if (IsPressed) (light, dark) = (dark, light);
             using (var lp = new Pen(light)) { g.DrawLine(lp, 0, 0, r.Right, 0); g.DrawLine(lp, 0, 0, 0, r.Bottom); }
@@ -154,7 +143,6 @@ namespace StayOnTheLine.Controls.Messenger
             g.SmoothingMode = SmoothingMode.AntiAlias;
             string label = Primary ? Text.ToUpperInvariant() : Text;
             Font font = Primary ? t.Title : t.Caps;
-            // Long action labels ("ATTEMPT TO RECONNECT") drop to the smaller caps face instead of being cut off
             if (Primary && g.MeasureString(label, font).Width > bounds.Width - t.F(16)) font = t.Caps;
             Color ink = !Enabled ? MessengerTheme.MutedInk : Primary ? Color.FromArgb(28, 58, 98) : MessengerTheme.Ink;
             using var brush = new SolidBrush(ink);

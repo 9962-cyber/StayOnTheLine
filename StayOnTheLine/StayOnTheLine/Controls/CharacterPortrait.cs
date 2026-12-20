@@ -8,12 +8,8 @@ using System.Windows.Forms;
 namespace StayOnTheLine.Controls
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// A character sprite that can stand in front of other controls (the messenger) without a
-    /// box around it. WinForms has no real transparency between sibling controls, so the
-    /// control's Region is cut to the sprite's silhouette: everything outside the character
-    /// simply isn't part of the control. The sprite is tinted toward the monitor's glow and
-    /// shaded at the bottom so it sits in the dark room.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public sealed class CharacterPortrait : Control
     {
@@ -66,7 +62,6 @@ namespace StayOnTheLine.Controls
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                 g.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-                // Contain-fit, anchored to the bottom (feet below the frame like the story scenes)
                 float k = Math.Min((float)Width / _sprite.Width, (float)Height / _sprite.Height);
                 float w = _sprite.Width * k, h = _sprite.Height * k;
                 g.DrawImage(_sprite, (Width - w) / 2f, Height - h, w, h);
@@ -74,7 +69,6 @@ namespace StayOnTheLine.Controls
 
             ReplaceRegion(BuildSilhouette(_frame));
 
-            // Tint + bottom shade (painted after the silhouette is taken, clipped by it on screen)
             using (var g = Graphics.FromImage(_frame))
             {
                 using (var tint = new SolidBrush(Color.FromArgb(34, 30, 60, 52)))
@@ -94,7 +88,6 @@ namespace StayOnTheLine.Controls
             old?.Dispose();
         }
 
-        /// <summary>Run-length scan of the alpha channel into a region of opaque pixels.</summary>
         private static Region BuildSilhouette(Bitmap bmp)
         {
             var rect = new Rectangle(0, 0, bmp.Width, bmp.Height);
@@ -129,8 +122,6 @@ namespace StayOnTheLine.Controls
             if (_frame != null) e.Graphics.DrawImageUnscaled(_frame, 0, 0);
         }
 
-        // The character is scenery: mouse input falls through to whatever she stands in front of
-        // (e.g. the response options), so an overlapping sprite never swallows a click.
         protected override void WndProc(ref Message m)
         {
             const int WM_NCHITTEST = 0x0084;

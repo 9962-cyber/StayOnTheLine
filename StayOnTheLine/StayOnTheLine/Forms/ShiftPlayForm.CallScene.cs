@@ -8,20 +8,11 @@ using StayOnTheLine.Models;
 
 namespace StayOnTheLine.Forms
 {
-    /// <summary>
-    /// Chloe's calls (Shift 1, 2 and 4) play as a phone-call scene instead of on the terminal:
-    /// her room, Chloe on the phone, the dialogue box and the choices as buttons beneath it.
-    /// The call scripts are untouched — whatever the call would print (<see cref="StartTypewriter"/>)
-    /// and offer (<see cref="SetDynamicActionChoices"/>) is mirrored into the scene, and a clicked
-    /// button runs the same <see cref="ActionChoice.OnClick"/>. The terminal transcript still fills
-    /// in behind it, so the call log is the same either way.
-    /// </summary>
     public partial class ShiftPlayForm
     {
         private const string CallerTag = "INCOMING / VOICE";
         private const string DeskTag = "AT YOUR DESK";
 
-        // Where each line takes place: Chloe on her end of the line, or someone at your desk
         private Image? _callerRoomBg;
         private Image? _deskBg;
 
@@ -32,7 +23,6 @@ namespace StayOnTheLine.Forms
         private static bool IsPhoneSceneCall(EmergencyCall call) =>
             !call.IsRestricted && call.CallerName.StartsWith("CHLOE", StringComparison.OrdinalIgnoreCase);
 
-        /// <summary>True when this response belongs in the call scene rather than on the terminal.</summary>
         private bool ShouldRouteToCallScene()
         {
             var call = CurrentCall;
@@ -65,13 +55,11 @@ namespace StayOnTheLine.Forms
             if (_callScene.Active) _callScene.BringToFront();
         }
 
-        /// <summary>Feeds a call response to the scene, and to the terminal log behind it.</summary>
         private void PlayInCallScene(string text)
         {
             var scene = EnsureCallScene();
             LayoutCallScene();
 
-            // Terminal log behind the scene, without typing or Charm's pop-up
             _targetDialogue = _displayedDialogue = text;
             _typewriterCharIndex = text.Length;
             _lblCallTranscript.Text = text;
@@ -80,7 +68,6 @@ namespace StayOnTheLine.Forms
             scene.BringToFront();
         }
 
-        /// <summary>Mirrors the call's current choices into the scene (or closes it when the call is over).</summary>
         private void SyncCallSceneChoices()
         {
             if (_callScene is not { Active: true }) return;
@@ -100,10 +87,6 @@ namespace StayOnTheLine.Forms
                 .ToList());
         }
 
-        /// <summary>
-        /// The caller's name only appears once you've identified her (asked her name);
-        /// until then the box says CALLER, like the terminal's "UNIDENTIFIED CALLER".
-        /// </summary>
         private string CallerLabel => CurrentCall.IdentityVerified ? "CHLOE" : "CALLER";
 
         private static bool IsCallerSpeaker(string speaker) =>
@@ -113,7 +96,6 @@ namespace StayOnTheLine.Forms
         private static readonly HashSet<string> DeskSpeakers = new(StringComparer.OrdinalIgnoreCase)
             { "YOU", "KRISHA", "CHARM", "CHARMEE", "YSA", "STEFF", "SYSTEM" };
 
-        /// <summary>Terminal readouts are written in capitals ("CRITICAL SYSTEM DISCREPANCY DETECTED").</summary>
         private static bool IsTerminalReadout(string line) =>
             line.Any(char.IsLetter) && !line.Any(char.IsLower);
 
@@ -129,7 +111,6 @@ namespace StayOnTheLine.Forms
                 bool knownSpeaker = m.Success && (IsCallerSpeaker(label) || DeskSpeakers.Contains(label) ||
                                                   label.Equals(Profile.OperatorName, StringComparison.OrdinalIgnoreCase));
 
-                // Capitalised lines that aren't someone talking are the terminal printing: nobody on screen
                 if (!knownSpeaker && !line.StartsWith("[") && IsTerminalReadout(line))
                 {
                     yield return new CallSceneLine(string.Empty, line, null, "TERMINAL", ClearPortrait: true);
@@ -139,8 +120,6 @@ namespace StayOnTheLine.Forms
 
                 if (!m.Success)
                 {
-                    // [stage directions] are narration; any other unlabelled line is the caller talking
-                    // (Shift 1 writes Chloe's lines without a "CHLOE:" prefix)
                     bool stage = line.StartsWith("[") || line.StartsWith("(");
                     string said0 = line.Trim('"', '“', '”');
                     yield return stage
@@ -153,7 +132,6 @@ namespace StayOnTheLine.Forms
                 string said = m.Groups[2].Value.Trim().Trim('"');
                 if (speaker == "SYSTEM")
                 {
-                    // Terminal output: nobody is speaking, so the caller leaves the screen
                     yield return new CallSceneLine(string.Empty, "SYSTEM: " + said, null, "TERMINAL", ClearPortrait: true);
                     continue;
                 }
@@ -169,7 +147,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        /// <summary>Chloe on the phone; her expression follows what she's saying.</summary>
         private Image? ChloePortraitFor(string said)
         {
             string l = said.ToLowerInvariant();
@@ -184,19 +161,17 @@ namespace StayOnTheLine.Forms
             return CallSprite($"chloe_phone_{mood}", fallback);
         }
 
-        /// <summary>The desk colleague a stage direction is about ("[Charm stops smiling.]"), if any.</summary>
         private Image? DeskPersonIn(string direction) =>
             direction.Contains("Charm", StringComparison.OrdinalIgnoreCase) ? DeskPortraitFor("CHARM") :
             direction.Contains("Krisha", StringComparison.OrdinalIgnoreCase) ? DeskPortraitFor("KRISHA") :
             direction.Contains("Ysa", StringComparison.OrdinalIgnoreCase) ? DeskPortraitFor("YSA") : null;
 
-        /// <summary>Someone at the desk cutting in (Krisha, Charm, Ysa) appears in place of the caller.</summary>
         private Image? DeskPortraitFor(string speaker) => speaker switch
         {
             "KRISHA" => CallSprite("krisha_talking", "krisha_serious"),
             "CHARM" or "CHARMEE" => CallSprite("charm_default", "charm_smile"),
             "YSA" => CallSprite("ysa_talking", "ysa_serious"),
-            _ => null // the operator or anyone else: keep whoever is on screen
+            _ => null
         };
 
         private Image? CallSprite(string name, string fallback)
@@ -209,7 +184,6 @@ namespace StayOnTheLine.Forms
             return img;
         }
 
-        /// <summary>Choice captions start with an emoji icon on the terminal; the scene buttons don't need it.</summary>
         private static string StripIcon(string caption)
         {
             int i = 0;

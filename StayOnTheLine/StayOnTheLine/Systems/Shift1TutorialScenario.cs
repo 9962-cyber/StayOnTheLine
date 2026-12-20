@@ -5,12 +5,8 @@ using StayOnTheLine.Models;
 namespace StayOnTheLine.Systems
 {
     /// <summary>
-    /// OOP Principles Demonstrated:
-    /// 1. INHERITANCE / IMPLEMENTATION: Implements IShiftScenario (Abstraction).
-    /// 2. ENCAPSULATION: Encapsulates all Shift 1 emergency call scripts,
-    ///    branching teletype responses, and supervisor training guidance.
-    /// 3. POLYMORPHISM: Provides Shift 1 specific evaluation logic and debriefings.
-    ///    Co-programmer can create Shift2Scenario without modifying this file or the UI!
+    /// OOP Principle: INHERITANCE / IMPLEMENTATION
+    /// Implements IShiftScenario (Abstraction).
     /// </summary>
     public class Shift1TutorialScenario : IShiftScenario
     {
@@ -20,7 +16,6 @@ namespace StayOnTheLine.Systems
         public int InitialUnits => 3;
         public bool HasTutorialGuidance => true;
 
-        // Krisha's three basic rules from the first night's tutorial
         public ShiftBriefing Briefing => new(
             "One",
             "23:00 – 03:00",
@@ -36,7 +31,6 @@ namespace StayOnTheLine.Systems
         {
             return new List<EmergencyCall>
             {
-                // CALL 01: Eleanor Vance (21 West Street - Apt 5B) — Routine Noise Disturbance
                 new EmergencyCall
                 {
                     SlotNumber = 1,
@@ -64,7 +58,6 @@ namespace StayOnTheLine.Systems
                     SupervisorFlag = "KRISHA: No discrepancies here, but good habit to inspect."
                 },
 
-                // CALL 02: Chloe Bautista (14 Bell Street) — Home Intrusion & The Secret Paradox
                 new EmergencyCall
                 {
                     SlotNumber = 2,
@@ -93,7 +86,6 @@ namespace StayOnTheLine.Systems
                     SupervisorFlag = "KRISHA: Excellent catch! That timestamp mismatch is going straight into tonight's official debriefing."
                 },
 
-                // CALL 03: Marcus Reed (88 Elm Ridge Road) — Suspicious Parked Sedan
                 new EmergencyCall
                 {
                     SlotNumber = 3,
@@ -122,7 +114,6 @@ namespace StayOnTheLine.Systems
                     SupervisorFlag = "KRISHA: Disciplined call, trainee. An unoccupied vehicle without active threats doesn't justify burning a patrol car."
                 },
 
-                // CALL 04: Line 08 (Restricted)
                 new EmergencyCall
                 {
                     SlotNumber = 4,

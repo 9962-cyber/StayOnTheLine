@@ -3,12 +3,6 @@ using StayOnTheLine.Models;
 
 namespace StayOnTheLine.Systems
 {
-    /// <summary>
-    /// Shift 3 – Records. Only two units tonight. Calls come from 28 Ashford Street (twice) and
-    /// 62 Maple Street, while Stef messages the player about records being edited under their login.
-    /// The per-call choices are scripted in ShiftPlayForm (SHIFT 3 blocks); Stef's two terminal
-    /// threads run in StefSceneForm.
-    /// </summary>
     public class Shift3Scenario : IShiftScenario
     {
         public int ShiftNumber => 3;
@@ -17,7 +11,6 @@ namespace StayOnTheLine.Systems
         public int InitialUnits => 2;
         public bool HasTutorialGuidance => false;
 
-        // Ysa's shift briefing; a short "another shift" scene plays before the book opens
         public ShiftBriefing Briefing => new(
             "Three",
             "23:00 – 03:00",
@@ -43,7 +36,6 @@ namespace StayOnTheLine.Systems
         {
             return new List<EmergencyCall>
             {
-                // CALL 01: Someone standing outside the window (28 Ashford Street)
                 new EmergencyCall
                 {
                     SlotNumber = 1,
@@ -58,7 +50,6 @@ namespace StayOnTheLine.Systems
                     RequiresUnit = true
                 },
 
-                // CALL 02: Someone inside the house (62 Maple Street) — record modified before the call
                 new EmergencyCall
                 {
                     SlotNumber = 2,
@@ -74,7 +65,6 @@ namespace StayOnTheLine.Systems
                     HasDiscrepancy = true
                 },
 
-                // CALL 03: Someone outside the door — 28 Ashford Street again
                 new EmergencyCall
                 {
                     SlotNumber = 3,
@@ -89,7 +79,6 @@ namespace StayOnTheLine.Systems
                     RequiresUnit = true
                 },
 
-                // CALL 04: Line 08 (Restricted)
                 new EmergencyCall
                 {
                     SlotNumber = 4,

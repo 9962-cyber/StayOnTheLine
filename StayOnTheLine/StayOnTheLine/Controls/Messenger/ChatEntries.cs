@@ -7,11 +7,9 @@ using StayOnTheLine.Models.Dialogue;
 namespace StayOnTheLine.Controls.Messenger
 {
     /// <summary>
-    /// OOP Principles: ABSTRACTION, INHERITANCE & POLYMORPHISM
-    /// One row in the chat thread. The thread only knows this base type: it asks each entry
-    /// for its height and lets it paint itself, so speech bubbles, system notices, narration
-    /// and the typing indicator are interchangeable. Rows slide and fade in through
-    /// <see cref="Reveal"/>, driven by the thread's animation timer.
+    /// OOP Principle: INHERITANCE
+    /// Base class ChatEntry inherits from Control. Derived classes (SystemLineEntry,
+    /// NarrationEntry, ChatBubbleEntry, TypingIndicatorEntry) inherit from ChatEntry.
     /// </summary>
     public abstract class ChatEntry : Control, IThemedControl
     {
@@ -31,7 +29,6 @@ namespace StayOnTheLine.Controls.Messenger
             BackColor = MessengerTheme.ThreadBack;
         }
 
-        /// <summary>Picks the entry type for a delivered line.</summary>
         public static ChatEntry Create(ChatMessage message) => message.Sender switch
         {
             ChatSender.System => new SystemLineEntry(message),
@@ -47,7 +44,6 @@ namespace StayOnTheLine.Controls.Messenger
 
         public abstract int MeasureHeight(int width);
 
-        /// <summary>Advances the appear animation; returns true while still animating.</summary>
         internal bool StepReveal(float amount)
         {
             if (Reveal >= 1f) return false;
@@ -76,10 +72,6 @@ namespace StayOnTheLine.Controls.Messenger
         }
     }
 
-    /// <summary>
-    /// Speech bubble: Stef's on the left (pink), the player's on the right (blue), with a tail
-    /// and a small sender/time stamp. A line stamped earlier than the real clock shows its time in red.
-    /// </summary>
     public sealed class ChatBubbleEntry : ChatEntry
     {
         private const float MaxWidthFraction = 0.68f;
@@ -114,7 +106,6 @@ namespace StayOnTheLine.Controls.Messenger
             Color edge = Incoming ? MessengerTheme.IncomingEdge : MessengerTheme.OutgoingEdge;
             Color ink = Incoming ? MessengerTheme.IncomingText : MessengerTheme.OutgoingText;
 
-            // Tail at the bottom corner on the sender's side
             float tailX = Incoming ? rect.X + t.F(14) : rect.Right - t.F(14);
             float dir = Incoming ? -1f : 1f;
             var tail = new[]
@@ -138,7 +129,6 @@ namespace StayOnTheLine.Controls.Messenger
                 g.DrawString(Message!.Text, t.Body, textBrush,
                     new RectangleF(rect.X + t.F(15), rect.Y + t.F(8), text.Width + 2, text.Height + 2));
 
-            // "STEF · 01:52" under the bubble; a skewed (impossible) time is printed in red
             bool skewed = Message.TimestampSkewMinutes < 0;
             string stamp = $"{Message.SpeakerName}  ·  {FormatTime(Message)}";
             var stampRect = new RectangleF(Incoming ? rect.X + t.F(6) : rect.X, rect.Bottom + t.F(5), Math.Max(bw, t.F(160)), t.F(16));
@@ -148,7 +138,6 @@ namespace StayOnTheLine.Controls.Messenger
         }
     }
 
-    /// <summary>Centered single-purpose line (system notices, narration).</summary>
     public abstract class CenteredLineEntry : ChatEntry
     {
         protected CenteredLineEntry(ChatMessage message) : base(message) { }
@@ -188,7 +177,6 @@ namespace StayOnTheLine.Controls.Messenger
         }
     }
 
-    /// <summary>"SYSTEM // ..." notices in terminal type; alerts are red.</summary>
     public sealed class SystemLineEntry : CenteredLineEntry
     {
         public SystemLineEntry(ChatMessage message) : base(message) { }
@@ -199,7 +187,6 @@ namespace StayOnTheLine.Controls.Messenger
         protected override bool DrawRules => true;
     }
 
-    /// <summary>Stage directions in grey italics, e.g. "[Another message appears ...]".</summary>
     public sealed class NarrationEntry : CenteredLineEntry
     {
         public NarrationEntry(ChatMessage message) : base(message) { }
@@ -208,7 +195,6 @@ namespace StayOnTheLine.Controls.Messenger
         protected override Color LineColor => MessengerTheme.MutedInk;
     }
 
-    /// <summary>"Stef is typing" pill with three bouncing dots.</summary>
     public sealed class TypingIndicatorEntry : ChatEntry
     {
         private float _phase;

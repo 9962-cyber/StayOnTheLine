@@ -1,13 +1,12 @@
 namespace StayOnTheLine.Models
 {
     /// <summary>
-    /// OOP Principle: INHERITANCE and ABSTRACTION
+    /// OOP Principle: INHERITANCE
     /// Abstract base class providing common state and behavior for all loading steps.
-    /// Derived classes inherit these members and can override polymorphic hooks.
+    /// Derived classes inherit these members.
     /// </summary>
     public abstract class LoadingStepBase : ILoadingStep
     {
-        // OOP Principle: ENCAPSULATION (private backing fields with controlled access)
         private float _stepProgress;
 
         public string StepName { get; }
@@ -30,9 +29,6 @@ namespace StayOnTheLine.Models
             StepProgress = 0f;
         }
 
-        /// <summary>
-        /// Advances step progress by a specified increment.
-        /// </summary>
         public virtual void Advance(float amount)
         {
             if (IsCompleted) return;
@@ -44,31 +40,19 @@ namespace StayOnTheLine.Models
             }
         }
 
-        /// <summary>
-        /// Instantly completes this step.
-        /// </summary>
         public virtual void Complete()
         {
             StepProgress = 100f;
             OnStepCompleted();
         }
 
-        /// <summary>
-        /// Resets the step to initial state.
-        /// </summary>
         public virtual void Reset()
         {
             StepProgress = 0f;
         }
 
-        /// <summary>
-        /// OOP Principle: POLYMORPHISM
-        /// Virtual/abstract lifecycle hook overridden by specific derived steps
-        /// to execute step-specific simulation or initialization behavior.
-        /// </summary>
         protected virtual void OnStepCompleted()
         {
-            // Base implementation: optional hook for subclasses
         }
     }
 }

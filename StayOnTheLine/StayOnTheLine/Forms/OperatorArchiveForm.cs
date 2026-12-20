@@ -5,11 +5,8 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Forms
 {
     /// <summary>
-    /// OOP Principles Demonstrated:
-    /// 1. ENCAPSULATION: Operates against the ISaveService contract to manage save state.
-    /// 2. POLYMORPHISM: Dynamically renders slot rows as active profile cards or
-    ///    interactive "+ CREATE NEW SHIFT" action triggers based on slot occupancy.
-    /// 3. INHERITANCE: Inherits from System.Windows.Forms.Form.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Form.
     /// </summary>
     public partial class OperatorArchiveForm : Form
     {
@@ -37,7 +34,7 @@ namespace StayOnTheLine.Forms
             get
             {
                 CreateParams cp = base.CreateParams;
-                cp.ExStyle |= 0x02000000; // WS_EX_COMPOSITED: smooth hardware/OS-level double-buffering for all child controls
+                cp.ExStyle |= 0x02000000;
                 return cp;
             }
         }
@@ -154,7 +151,6 @@ namespace StayOnTheLine.Forms
                     bool isHovered = (_currentHoveredIndex == capturedIndex);
                     var rect = _slotPanels[capturedIndex].ClientRectangle;
 
-                    // Subtle translucent ledger wash (allows parchment texture and watermark to shine through)
                     using (var washBrush = new SolidBrush(isHovered
                         ? Color.FromArgb(65, 255, 252, 240)
                         : Color.FromArgb(20, 255, 255, 255)))
@@ -162,7 +158,6 @@ namespace StayOnTheLine.Forms
                         e.Graphics.FillRectangle(washBrush, rect);
                     }
 
-                    // Archival ledger horizontal divider rules
                     using (var linePen = new Pen(isHovered
                         ? Color.FromArgb(200, 60, 40, 25)
                         : Color.FromArgb(90, 125, 100, 75), isHovered ? 1.5f : 1f))
@@ -171,7 +166,6 @@ namespace StayOnTheLine.Forms
                         e.Graphics.DrawLine(linePen, 0, rect.Height - 1, rect.Width, rect.Height - 1);
                     }
 
-                    // Hover border and spine accent
                     if (isHovered)
                     {
                         using var borderPen = new Pen(Color.FromArgb(180, 50, 30, 15), 1.5f);
@@ -181,7 +175,6 @@ namespace StayOnTheLine.Forms
                         e.Graphics.FillRectangle(stripBrush, 0, 0, 4, rect.Height);
                     }
 
-                    // VINTAGE RED INK ARCHIVAL STAMP: [ ACTIVE FREQUENCY ] + Paperclip
                     int currentSlotNum = capturedIndex + 1;
                     if (_mostRecentSlot.HasValue && _mostRecentSlot.Value == currentSlotNum)
                     {
@@ -206,7 +199,6 @@ namespace StayOnTheLine.Forms
             }
             catch { }
 
-            // Stamp geometry is in 1920x1080 design units; scale it with the ledger
             var outerState = g.Save();
             float factor = _scaler?.Factor ?? 1f;
             g.ScaleTransform(factor, factor);
@@ -230,7 +222,6 @@ namespace StayOnTheLine.Forms
             g.RotateTransform(-2.0f);
             g.TranslateTransform(-cx, -cy);
 
-            // Double border rubber stamp
             using (var outerPen = new Pen(Color.FromArgb(isHovered ? 235 : 185, 160, 35, 22), 1.5f))
             {
                 g.DrawRectangle(outerPen, stampRect.X, stampRect.Y, stampRect.Width, stampRect.Height);
@@ -259,7 +250,6 @@ namespace StayOnTheLine.Forms
 
             g.Restore(state);
 
-            // Vintage Brass Paperclip on the left top edge
             DrawVintagePaperclip(g, isHovered);
             g.Restore(outerState);
         }
@@ -286,7 +276,6 @@ namespace StayOnTheLine.Forms
                 Panel panel = _slotPanels[i];
                 Label deleteBtn = _slotDeletes[i];
 
-                // Click handlers
                 panel.Click += (s, e) => OnSlotClicked(slotIndex);
                 foreach (Control child in panel.Controls)
                 {
@@ -298,11 +287,9 @@ namespace StayOnTheLine.Forms
                     }
                 }
 
-                // Panel mouse hover
                 panel.MouseEnter += (s, e) => CheckSlotHover(capturedIndex);
                 panel.MouseLeave += (s, e) => CheckSlotHover(capturedIndex);
 
-                // Delete click & hover
                 deleteBtn.Click += (s, e) => OnDeleteSlotClicked(slotIndex);
                 deleteBtn.MouseEnter += (s, e) =>
                 {
@@ -320,9 +307,6 @@ namespace StayOnTheLine.Forms
             lblClose.MouseLeave += (s, e) => lblClose.ForeColor = Color.FromArgb(40, 25, 12);
         }
 
-        /// <summary>
-        /// Rock-solid screen-bounds hover check that completely eliminates child-control redraw strobing.
-        /// </summary>
         private void CheckSlotHover(int index)
         {
             if (index < 0 || index >= 3) return;
@@ -419,7 +403,6 @@ namespace StayOnTheLine.Forms
             var rect = ClientRectangle;
             if (rect.Width <= 0 || rect.Height <= 0) return;
 
-            // 1. Subtle Analog CRT Vignette (shadowing the 4 corners of the dispatcher room)
             using (var path = new System.Drawing.Drawing2D.GraphicsPath())
             {
                 path.AddRectangle(rect);
@@ -430,7 +413,6 @@ namespace StayOnTheLine.Forms
                 g.FillRectangle(pgb, rect);
             }
 
-            // 2. Subtle Analog CRT Scanlines
             using var scanlinePen = new Pen(Color.FromArgb(12, 0, 0, 0), 1f);
             for (int y = 0; y < rect.Height; y += 4)
             {
@@ -447,9 +429,6 @@ namespace StayOnTheLine.Forms
             pnlParchmentLedger.Top = (ClientSize.Height - pnlParchmentLedger.Height) / 2;
         }
 
-        /// <summary>
-        /// Reads all slots from ISaveService and dynamically updates UI elements (Polymorphism).
-        /// </summary>
                 public void RefreshSlots()
         {
             _mostRecentSlot = _saveService.GetMostRecentSlot();
@@ -465,7 +444,6 @@ namespace StayOnTheLine.Forms
 
                 if (profile != null)
                 {
-                    // Occupied Slot state (High contrast dark ink)
                     _slotNames[i].Text = profile.OperatorName;
                     _slotNames[i].ForeColor = Color.FromArgb(20, 12, 6);
 
@@ -479,7 +457,6 @@ namespace StayOnTheLine.Forms
                 }
                 else
                 {
-                    // Empty Slot state (+ OPEN NEW SHIFT DOSSIER)
                     _slotNames[i].Text = "+ CREATE NEW SHIFT";
                     _slotNames[i].ForeColor = Color.FromArgb(25, 16, 8);
 
@@ -502,14 +479,12 @@ namespace StayOnTheLine.Forms
 
             if (profile != null)
             {
-                // Resume existing shift
                 SelectedProfile = profile;
                 DialogResult = DialogResult.OK;
                 Close();
             }
             else
             {
-                // Create new shift in this empty slot
                 PromptCreateNewShift(slotIndex);
             }
         }

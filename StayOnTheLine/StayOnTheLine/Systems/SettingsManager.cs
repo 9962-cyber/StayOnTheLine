@@ -5,11 +5,6 @@ using StayOnTheLine.Models;
 
 namespace StayOnTheLine.Systems
 {
-    /// <summary>
-    /// OOP Principle: ENCAPSULATION & SINGLETON
-    /// Manages persistent JSON storage for game settings, audio calibration,
-    /// teletype speed, and factory reset station operations.
-    /// </summary>
     public sealed class SettingsManager
     {
         private static SettingsManager? s_instance;
@@ -56,7 +51,6 @@ namespace StayOnTheLine.Systems
             }
             catch { }
 
-            // Default fallback
             var defaults = new GameSettings();
             SaveSettings(defaults);
             return defaults;
@@ -72,7 +66,6 @@ namespace StayOnTheLine.Systems
                 string json = JsonSerializer.Serialize(newSettings, _jsonOptions);
                 File.WriteAllText(_settingsFilePath, json);
 
-                // Apply updated volumes to AudioManager immediately
                 AudioManager.Instance.ApplySettings(newSettings);
             }
             catch { }

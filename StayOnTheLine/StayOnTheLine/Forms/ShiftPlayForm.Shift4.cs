@@ -9,19 +9,6 @@ using StayOnTheLine.Systems.Dialogue;
 
 namespace StayOnTheLine.Forms
 {
-    /// <summary>
-    /// SHIFT 4 – PROCEDURE, following the Shift 4 flowchart. Kept in its own file like Shift 3,
-    /// built from the same blocks (answer / ask / converge / room scenes / records terminal).
-    ///
-    /// Flow: Ysa's memo scene → briefing book → open the address database → check the paper
-    /// directory → Call 1 (Chloe, the archived recording) → Call 2 (Daniel, 14 Bell Street missing
-    /// from the database) → Call 3 (Martin, 8 Miller Road marked resolved though nobody came) →
-    /// Ysa warns the player off old records → end-shift: Steff can't be reached, Charm
-    /// rolls over → finish shift.
-    ///
-    /// Every evidence choice raises <see cref="ShiftState.CluesFound"/> and adds an anomaly flag,
-    /// so the End of Shift Report and later shifts can tell what the player kept.
-    /// </summary>
     public partial class ShiftPlayForm
     {
         private const string S4Database = "s4.database";
@@ -30,7 +17,6 @@ namespace StayOnTheLine.Forms
         private const string S4YsaAnswered = "s4.ysa.answered";
         private const string S4EndShift = "s4.endshift";
 
-        // Evidence flags (names from the flowchart where it gives one)
         private const string FlagChloeRecording = "ChloeRecordingPreserved";
         private const string FlagChloeMissingReport = "ChloeMissingReportFlagged";
         private const string FlagBellStreetAddress = "BELL_STREET_ADDRESS";
@@ -39,7 +25,6 @@ namespace StayOnTheLine.Forms
         private const string FlagPreservedEvidence = "PreservedEvidence";
         private const string FlagShift4Anomaly = "Shift4AnomalyFlagged";
 
-        /// <summary>The first call only rings after the database and paper-directory checks.</summary>
         private bool Shift4PreCallPending =>
             Scenario.ShiftNumber == 4 && _activeCallIndex == 0 && !Shift2Asked(S4PaperDirectory);
 
@@ -53,7 +38,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        /// <summary>Records an evidence choice once: clue count, anomaly flag, banner and stamp sound.</summary>
         private void RecordShift4Evidence(string flag, string banner)
         {
             if (Profile.AnomalyFlags.Contains(flag)) return;
@@ -64,9 +48,6 @@ namespace StayOnTheLine.Forms
             _lblClueBanner.Visible = true;
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // BEFORE CALL CONVO + CALL 01 – Chloe: "You're there again."
-        // ──────────────────────────────────────────────────────────────
         private void AddShift4Call1(EmergencyCall call, List<ActionChoice> choices)
         {
             switch (call.Stage)
@@ -74,7 +55,6 @@ namespace StayOnTheLine.Forms
                 case CallStage.Ringing:
                     if (!Shift2Asked(S4Database))
                     {
-                        // PLAYER ACTION: Open the address database.
                         choices.Add(Shift2Option(S4Database, "PLAYER ACTION", "🗄 Open the address database",
                             "SYSTEM: 14 BELL STREET — RECORD NOT FOUND.",
                             string.Empty, recommended: true));
@@ -88,7 +68,6 @@ namespace StayOnTheLine.Forms
                     }
                     else
                     {
-                        // Wait for the first call to ring → *call ringing*
                         choices.Add(Shift2AnswerChoice(call, "INCOMING LINE 01", "📞 Answer call"));
                     }
                     break;
@@ -96,7 +75,6 @@ namespace StayOnTheLine.Forms
                 case CallStage.Inquiry:
                     if (!Shift2Asked("s4.c1.archive"))
                     {
-                        // The first two questions loop back to the options
                         if (!Shift2Asked("s4.c1.voice"))
                         {
                             choices.Add(Shift2Option("s4.c1.voice", "DISPATCHER", "❓ Ask how she knows it's the same dispatcher",
@@ -129,13 +107,12 @@ namespace StayOnTheLine.Forms
                             string.Empty,
                             () =>
                             {
-                                AudioManager.Instance.PlayBurnHiss(); // tape hiss under the playback
+                                AudioManager.Instance.PlayBurnHiss();
                                 SetCallSignal("PLAYBACK");
                             }, recommended: true));
                         break;
                     }
 
-                    // Either reply converges on Chloe asking whether you'll keep it
                     const string keepIt = "\n\nCHLOE: Are you going to keep this one?";
                     bool replied = Shift2Asked("s4.c1.tell") || Shift2Asked("s4.c1.after");
                     if (!replied)
@@ -150,8 +127,6 @@ namespace StayOnTheLine.Forms
                         break;
                     }
 
-                    // [The player can preserve the recording, flag the missing report, or continue
-                    //  prioritizing Chloe's current emergency needs.]
                     choices.Add(Shift4ResolveChoice(call, "PRESERVE", "🔒 Preserve the recording",
                         "SYSTEM: AUDIO RECORDING PRESERVED.\nSYSTEM: EVIDENCE FLAG ADDED: CHLOE_RECORDING.",
                         () => RecordShift4Evidence(FlagChloeRecording, "EVIDENCE: CHLOE'S EARLIER CALL — RECORDING PRESERVED"),
@@ -171,9 +146,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // CALL 02 – Daniel, 14 Bell Street: "The address is missing."
-        // ──────────────────────────────────────────────────────────────
         private void AddShift4Call2(EmergencyCall call, List<ActionChoice> choices)
         {
             switch (call.Stage)
@@ -199,7 +171,6 @@ namespace StayOnTheLine.Forms
                         break;
                     }
 
-                    // Tier 1 converges on the paper directory still listing the address
                     string[] tier1 = { "s4.c2.what", "s4.c2.database" };
                     const string tier1Converge = "DANIEL: I thought it was a mistake, but the paper directory still lists it.";
                     if (!tier1.All(Shift2Asked))
@@ -222,7 +193,6 @@ namespace StayOnTheLine.Forms
                         break;
                     }
 
-                    // Tier 2: the visitor and landmarks loop back; the paper directory moves the call on
                     if (!Shift2Asked("s4.c2.paper"))
                     {
                         choices.Add(Shift2Option("s4.c2.paper", "PAPER DIRECTORY", "📒 Check the paper street directory",
@@ -253,7 +223,6 @@ namespace StayOnTheLine.Forms
                         break;
                     }
 
-                    // Record and flag, document without flagging (both end the call), or ask more first (loops)
                     choices.Add(Shift4ResolveChoice(call, "FLAG", "🚩 Record the information and flag the discrepancy",
                         "EVIDENCE RECORDED.\nSYSTEM: ADDRESS DISCREPANCY FLAGGED.\nSYSTEM: EVIDENCE FLAG ADDED: BELL_STREET_ADDRESS.\n" +
                         "DANIEL: Thank you for actually checking.",
@@ -282,9 +251,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // CALL 03 – Martin, 8 Miller Road: "I called earlier, but nobody came."
-        // ──────────────────────────────────────────────────────────────
         private void AddShift4Call3(EmergencyCall call, List<ActionChoice> choices)
         {
             switch (call.Stage)
@@ -326,7 +292,6 @@ namespace StayOnTheLine.Forms
                         break;
                     }
 
-                    // Both checks converge on what to do with the record
                     string[] tier2 = { "s4.c3.unit", "s4.c3.timestamps" };
                     if (!tier2.All(Shift2Asked))
                     {
@@ -346,7 +311,6 @@ namespace StayOnTheLine.Forms
                         break;
                     }
 
-                    // What to do with the record; each leads to Martin asking if you'll check
                     const string willYouCheck = "\n\nMARTIN: Are you going to check what happened?";
                     if (!Shift2Asked("s4.c3.outcome"))
                     {
@@ -391,9 +355,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // After Call 3: Ysa at the desk, END-SHIFT CONVERSATION, FINISH SHIFT 4
-        // ──────────────────────────────────────────────────────────────
         private void AddShift4AfterCalls(List<ActionChoice> choices)
         {
             if (!Shift2Asked(S4YsaWarning))
@@ -454,7 +415,6 @@ namespace StayOnTheLine.Forms
 
             if (!Shift2Asked(S4EndShift))
             {
-                // END-SHIFT CONVERSATION — PLAYER ACTION: Attempt to contact Steff
                 choices.Add(Shift3RecordsTerminalChoice("END-SHIFT", "💬 Attempt to contact Steff on the records terminal",
                     StefConversation.Shift4EndOfShift(), S4EndShift));
                 return;
@@ -472,11 +432,6 @@ namespace StayOnTheLine.Forms
             });
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // Shift 4 choice builders
-        // ──────────────────────────────────────────────────────────────
-
-        /// <summary>A choice that marks a step as done (one of several alternatives sharing <paramref name="stepKey"/>).</summary>
         private ActionChoice Shift4MarkedChoice(string stepKey, string tag, string caption, string response,
             Action? onChosen, Color accent, bool recommended = false) => new ActionChoice
         {
@@ -495,7 +450,6 @@ namespace StayOnTheLine.Forms
             }
         };
 
-        /// <summary>A choice that ends the current call after its response.</summary>
         private ActionChoice Shift4ResolveChoice(EmergencyCall call, string tag, string caption, string response,
             Action? onChosen, Color accent, bool recommended = false) => new ActionChoice
         {
@@ -513,7 +467,6 @@ namespace StayOnTheLine.Forms
             }
         };
 
-        /// <summary>Answers Ysa: the outcome plays as a room scene and is logged on the terminal.</summary>
         private ActionChoice Shift4YsaChoice(string tag, string caption, BriefingSceneLine[] scene, string terminalLog,
             Action? onChosen, Color accent, bool recommended = false) => new ActionChoice
         {

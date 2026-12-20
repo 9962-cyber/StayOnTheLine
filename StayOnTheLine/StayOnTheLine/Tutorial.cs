@@ -12,15 +12,9 @@ using System.Windows.Forms;
 namespace StayOnTheLine
 {
     /// <summary>
-    /// OOP Principles Demonstrated:
-    /// 1. INHERITANCE: Inherits from BaseGameForm, standardizing horror game window behavior
-    ///    (borderless, maximized, double-buffered, black background).
-    /// 2. ENCAPSULATION: Encapsulates queue-based dialogue state machine, typewriter printing,
-    ///    and speaker asset maps within private fields with controlled public/protected access.
-    /// 3. POLYMORPHISM: Overrides OnResize, OnKeyDown, and custom graphics rendering to provide dynamic,
-    ///    aspect-ratio agnostic Cover-Fit rendering (zero black lines) across all screen resolutions.
-    /// 4. ABSTRACTION: Communicates completion through DialogResult, allowing
-    ///    MainForm to coordinate the subsequent shift gameplay without tight coupling.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from BaseGameForm, standardizing horror game window behavior
+    /// (borderless, maximized, double-buffered, black background).
     /// </summary>
     public partial class Tutorial : BaseGameForm
     {
@@ -53,16 +47,13 @@ namespace StayOnTheLine
         private int charIndex = 0;
         private bool isTyping = false;
 
-        // Backgrounds
-        private Image? defaultBackground;                                   // used by everyone without their own
-        private Image? originalBackground;                                  // the one currently shown (full size)
+        private Image? defaultBackground;
+        private Image? originalBackground;
         private Dictionary<string, Image> speakerBackgrounds = new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
 
-        // Character art organized by character -> expression -> Image
         private Dictionary<string, Dictionary<string, Image>> characterExpressions =
             new Dictionary<string, Dictionary<string, Image>>(StringComparer.OrdinalIgnoreCase);
 
-        // Fallback default image per character
         private Dictionary<string, Image> characterImages =
             new Dictionary<string, Image>(StringComparer.OrdinalIgnoreCase);
 
@@ -98,38 +89,29 @@ namespace StayOnTheLine
             _playerName = string.IsNullOrWhiteSpace(_profile.OperatorName) ? "OPERATOR" : _profile.OperatorName.Trim();
             InitializeComponent();
 
-
             SetupGame();
             ApplyLayout();
             this.Resize += (s, e) => ApplyLayout();
             this.KeyDown += Tutorial_KeyDown;
         }
 
-        // ------------------------------------------------------------------
-        //  SETUP
-        // ------------------------------------------------------------------
         private void SetupGame()
         {
             typingTimer = new FormsTimer();
             typingTimer.Interval = 25;
             typingTimer.Tick += TypingTimer_Tick;
 
-            // Click anywhere (except the gear) to advance
             HookClick(this);
 
-            // ---- ART ----
-            // Shift 2's intro happens on the dispatch floor itself; the first night uses the tutorial room
             string sceneBg = _profile?.CurrentShift == 2 ? "maingameplay_bg.png" : "tutorialdialogue_bg.png";
             defaultBackground = LoadAsset(sceneBg, () => MakePlaceholderBackground());
             originalBackground = defaultBackground;
 
-            // Different background while CHARM is speaking
             var charmBg = LoadAsset(sceneBg,
                 () => MakePlaceholderBackground("CHARM BACKGROUND PLACEHOLDER",
                                                 Color.FromArgb(78, 52, 70), Color.FromArgb(16, 8, 14)));
             if (charmBg != null) speakerBackgrounds["CHARM"] = charmBg;
 
-            // Load all character expression assets from Assets folder
             LoadCharacterAssets();
 
             picCharacter.Visible = false;
@@ -152,7 +134,6 @@ namespace StayOnTheLine
             if (parent == this) this.Click += Form_Click;
         }
 
-
         private Image? LoadAsset(string fileName, Func<Image>? placeholder = null)
         {
             var searchNames = new List<string> { fileName };
@@ -163,7 +144,6 @@ namespace StayOnTheLine
                 searchNames.Add(fileName + ".jpeg");
             }
 
-            // Support slight spelling variations (dialogue vs dialouge)
             if (fileName.IndexOf("dialogue", StringComparison.OrdinalIgnoreCase) >= 0)
             {
                 searchNames.Add(fileName.Replace("dialogue", "dialouge"));
@@ -224,7 +204,6 @@ namespace StayOnTheLine
                 Directory.GetCurrentDirectory()
             };
 
-            // 1. Scan Assets folders for <character>_<expression>.png files
             foreach (string baseDir in baseDirs)
             {
                 if (string.IsNullOrEmpty(baseDir) || !Directory.Exists(baseDir)) continue;
@@ -236,7 +215,6 @@ namespace StayOnTheLine
                 {
                     string fname = Path.GetFileNameWithoutExtension(file);
 
-                    // Skip background files
                     if (fname.StartsWith("bg_", StringComparison.OrdinalIgnoreCase) ||
                         fname.StartsWith("tutorial", StringComparison.OrdinalIgnoreCase) ||
                         fname.StartsWith("test_", StringComparison.OrdinalIgnoreCase) ||
@@ -297,7 +275,6 @@ namespace StayOnTheLine
                 }
             }
 
-            // 2. Set default fallback image for each character
             string[] preferredDefaults = { "talking", "smile", "serious", "default", "neutral", "sad", "annoyed", "concerned" };
             foreach (var kvp in characterExpressions)
             {
@@ -324,7 +301,6 @@ namespace StayOnTheLine
         {
             if (string.IsNullOrEmpty(speaker)) return null;
 
-            // Narration or player never has a character portrait
             if (string.Equals(speaker, "NARRATION", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(speaker, "Y/N", StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(speaker, "PLAYER", StringComparison.OrdinalIgnoreCase) ||
@@ -378,7 +354,6 @@ namespace StayOnTheLine
             return null;
         }
 
-        // Helper to format line text dynamically with the input Player Name
         private string FormatDialogueText(string rawText)
         {
             if (string.IsNullOrEmpty(rawText)) return "";
@@ -389,9 +364,6 @@ namespace StayOnTheLine
                           .Replace("The player", _playerName);
         }
 
-        // ------------------------------------------------------------------
-        //  BACKGROUND (Dynamic aspect-ratio agnostic cover fit, zero black lines)
-        // ------------------------------------------------------------------
         private void UpdateBackground()
         {
             if (picBackground.Image != null)
@@ -403,32 +375,26 @@ namespace StayOnTheLine
             picBackground.Invalidate();
         }
 
-        // ------------------------------------------------------------------
-        //  LAYOUT  (everything scales from a 1920x1080 design)
-        // ------------------------------------------------------------------
         private void ApplyLayout()
         {
             int W = this.ClientSize.Width;
             int H = this.ClientSize.Height;
             if (W <= 0 || H <= 0) return;
-            float s = H / 1080f;   // scale factor
+            float s = H / 1080f;
 
             UpdateBackground();
 
-            // Dialogue box: wide, near the bottom, with side margins
             int marginX = (int)(W * 0.055f);
             int boxH = (int)(H * 0.20f);
             int boxBottomGap = (int)(H * 0.055f);
             pnlDialogue.SetBounds(marginX, H - boxH - boxBottomGap, W - marginX * 2, boxH);
 
-            // Fonts
             SetFont(lblSpeaker, 15f * s);
             SetFont(lblIncoming, 11f * s);
             float baseDialogue = (!string.IsNullOrEmpty(currentFullText) && currentFullText.Length > 120) ? 17.5f : 22f;
             SetFont(lblDialogue, baseDialogue * s);
             SetFont(lblArrow, 14f * s);
 
-            // Inside the box
             int pad = (int)(40 * s);
             lblSpeaker.Location = new Point(pad, (int)(22 * s));
 
@@ -442,12 +408,10 @@ namespace StayOnTheLine
 
             lblArrow.Location = new Point(pnlDialogue.Width - (int)(60 * s), pnlDialogue.Height - (int)(55 * s));
 
-            // Gear (top-right)
             int gear = (int)(56 * s);
             btnSettings.SetBounds(W - gear - (int)(24 * s), (int)(24 * s), gear, gear);
             btnSettings.Invalidate();
 
-            // Character
             PlaceCharacter(W, H);
 
             picBackground.Invalidate(true);
@@ -457,16 +421,16 @@ namespace StayOnTheLine
         {
             int cH = (int)(H * 0.92f);
             int cW = (int)(H * 0.70f);
-            int top = H - cH; // pin to bottom of screen
+            int top = H - cH;
             int left;
             switch (currentSide)
             {
                 case CharSide.Left: left = (int)(W * 0.04f); break;
                 case CharSide.Right: left = W - cW - (int)(W * 0.03f); break;
-                default: left = (W - cW) / 2; break; // center
+                default: left = (W - cW) / 2; break;
             }
             characterBounds = new Rectangle(left, top, cW, cH);
-            picCharacter.Visible = false; // always hidden; drawing done in PicBackground_Paint
+            picCharacter.Visible = false;
             picBackground.Invalidate(true);
         }
 
@@ -480,7 +444,6 @@ namespace StayOnTheLine
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.HighQuality;
 
-            // 1. Dynamic Cover-Fit Background
             if (originalBackground != null)
             {
                 float scale = Math.Max((float)w / originalBackground.Width, (float)h / originalBackground.Height);
@@ -491,7 +454,6 @@ namespace StayOnTheLine
 
                 g.DrawImage(originalBackground, drawX, drawY, drawW, drawH);
 
-                // Subtle CRT edge vignette
                 using var vPath = new GraphicsPath();
                 vPath.AddRectangle(new Rectangle(0, 0, w, h));
                 using var pgb = new PathGradientBrush(vPath)
@@ -503,7 +465,6 @@ namespace StayOnTheLine
                 g.FillRectangle(pgb, 0, 0, w, h);
             }
 
-            // 2. Character Sprite
             if (characterVisible && currentCharacterImage != null && characterBounds.Width > 0 && characterBounds.Height > 0)
             {
                 float imgAspect = (float)currentCharacterImage.Width / currentCharacterImage.Height;
@@ -531,13 +492,10 @@ namespace StayOnTheLine
         private void SetFont(Control c, float size)
         {
             Font old = c.Font;
-            c.Font = StayOnTheLine.Systems.FontManager.GetDialogueFont(size); // IM FELL DW Pica SC
+            c.Font = StayOnTheLine.Systems.FontManager.GetDialogueFont(size);
             if (old != null && old != Control.DefaultFont) old.Dispose();
         }
 
-        // ------------------------------------------------------------------
-        //  CUSTOM DRAWING: GEAR ICON
-        // ------------------------------------------------------------------
         private void btnSettings_Paint(object sender, PaintEventArgs e)
         {
             Graphics g = e.Graphics;
@@ -545,7 +503,7 @@ namespace StayOnTheLine
 
             float cx = btnSettings.Width / 2f;
             float cy = btnSettings.Height / 2f;
-            float u = btnSettings.Width / 50f;       // unit scale
+            float u = btnSettings.Width / 50f;
             float outer = 16f * u, inner = 12f * u, hole = 5f * u;
             int teeth = 8;
             double step = 2 * Math.PI / teeth;
@@ -569,7 +527,6 @@ namespace StayOnTheLine
             }
         }
 
-        /// <summary>Full names are introduced in the opening tutorial only; later shifts use first names.</summary>
         private bool FullNames => (_profile?.CurrentShift ?? 1) <= 1;
 
         private void LoadStory()
@@ -590,14 +547,12 @@ namespace StayOnTheLine
             storyQueue.Enqueue(new DialogueLine("NARRATION", "The building looks older than it did during your interview. Fluorescent lights buzz overhead. A wall clock ticks above a row of desks, and the CRT monitors cast a faint phosphor glow across the room."));
             storyQueue.Enqueue(new DialogueLine("NARRATION", "A printer rattles somewhere behind you. On the wall is a faded slogan: EVERY CALL MATTERS, EVERY SECOND COUNTS."));
 
-            // Krisha approaches workstation
             storyQueue.Enqueue(new DialogueLine("NARRATION", "[A woman approaches your desk carrying a folder.]"));
             storyQueue.Enqueue(new DialogueLine("KRISHA", "First night?", "serious", CharSide.Left));
             storyQueue.Enqueue(new DialogueLine("KRISHA", "Don't worry. The phones look intimidating, but most people just need someone to listen.", "smile", CharSide.Left));
             storyQueue.Enqueue(new DialogueLine("KRISHA", "I'm Krisha Narciso. I'll be training you tonight.", "talking", CharSide.Left));
             storyQueue.Enqueue(new DialogueLine("KRISHA", "I've worked here long enough to know two things. One, the coffee is terrible. Two, never trust a quiet night.", "talking", CharSide.Left));
 
-            // Charmee from neighboring console
             storyQueue.Enqueue(new DialogueLine("NARRATION", "[A cheerful voice comes from the neighboring console.]"));
             storyQueue.Enqueue(new DialogueLine("CHARMEE", "Hey! Don't scare the newbie before they even get their headset on.", "giggle", CharSide.Right));
             storyQueue.Enqueue(new DialogueLine("NARRATION", $"[Charmee turns her chair toward {_playerName} and smiles.]"));
@@ -616,7 +571,6 @@ namespace StayOnTheLine
             storyQueue.Enqueue(new DialogueLine("NARRATION", $"[Krisha hands {_playerName} a training folder.]"));
             storyQueue.Enqueue(new DialogueLine("KRISHA", "All right. Jokes aside, listen carefully.", "serious", CharSide.Left));
 
-            // Three Basic Rules
             storyQueue.Enqueue(new DialogueLine("KRISHA", "Rule number one: verify the address before sending a unit, whenever it's safe to do so.", "serious", CharSide.Left));
             storyQueue.Enqueue(new DialogueLine("KRISHA", "Rule number two: check the incident log if something doesn't look right.", "serious", CharSide.Left));
             storyQueue.Enqueue(new DialogueLine("KRISHA", "An incident log is the record of a call: when it came in, what was reported, where it happened, and what actions were taken. If the information doesn't match, don't ignore it. Check the record and make a note of the discrepancy.", "talking", CharSide.Left));
@@ -626,7 +580,6 @@ namespace StayOnTheLine
             storyQueue.Enqueue(new DialogueLine("KRISHA", "There is no rule number four.", "concerned", CharSide.Left));
             storyQueue.Enqueue(new DialogueLine("CHARMEE", "There is if you value your employment.", "serious", CharSide.Right));
 
-            // Telephone rings -> Shift starts
             storyQueue.Enqueue(new DialogueLine("NARRATION", "[A telephone rings across the room. Charmee immediately turns back to her console.]"));
             storyQueue.Enqueue(new DialogueLine("KRISHA", "That's your first lesson. Let's see how you do.", "serious", CharSide.Left));
         }
@@ -674,7 +627,6 @@ namespace StayOnTheLine
         {
             if (storyQueue.Count == 0)
             {
-                // Completed tutorial dialogue, transition cleanly to shift gameplay
                 var blackOverlay = new Panel
                 {
                     Dock = DockStyle.Fill,
@@ -699,7 +651,6 @@ namespace StayOnTheLine
 
             DialogueLine line = storyQueue.Dequeue();
 
-            // Pick the background for this speaker or line (default for everyone else)
             Image? wanted = defaultBackground;
             if (!string.IsNullOrEmpty(line.Background) && speakerBackgrounds.TryGetValue(line.Background, out Image? lineBg))
             {
@@ -718,7 +669,6 @@ namespace StayOnTheLine
 
             bool isNarration = string.Equals(line.Speaker, "NARRATION", StringComparison.OrdinalIgnoreCase);
 
-            // The phone rings when the script says so; it keeps ringing into the first call of the shift
             if (isNarration && line.Text.Contains("telephone rings", StringComparison.OrdinalIgnoreCase))
             {
                 StayOnTheLine.Systems.AudioManager.Instance.StartPhoneRing();
@@ -847,9 +797,6 @@ namespace StayOnTheLine
             }
         }
 
-        // ------------------------------------------------------------------
-        //  INPUT
-        // ------------------------------------------------------------------
         private void Form_Click(object? sender, EventArgs e)
         {
             Advance();
@@ -904,9 +851,6 @@ namespace StayOnTheLine
             }
         }
 
-        // ------------------------------------------------------------------
-        //  PLACEHOLDER ART  (replaced automatically when real files exist)
-        // ------------------------------------------------------------------
         private static Image MakePlaceholderBackground(string label = "BACKGROUND PLACEHOLDER",
                                                        Color? top = null, Color? bottom = null)
         {

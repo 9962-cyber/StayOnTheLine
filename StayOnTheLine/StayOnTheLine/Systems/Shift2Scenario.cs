@@ -11,7 +11,6 @@ namespace StayOnTheLine.Systems
         public int InitialUnits => 3;
         public bool HasTutorialGuidance => false;
 
-        // Ysa's shift briefing
         public ShiftBriefing Briefing => new(
             "Two",
             "23:00 – 03:00",
@@ -28,7 +27,6 @@ namespace StayOnTheLine.Systems
         {
             return new List<EmergencyCall>
             {
-                // CALL 01: Stranded Driver (Old Water Tower Road) — Changing Distance Anomaly
                 new EmergencyCall
                 {
                     SlotNumber = 1,
@@ -57,7 +55,6 @@ namespace StayOnTheLine.Systems
                     SupervisorFlag = string.Empty
                 },
 
-                // CALL 02: 14 Bell Street — Someone at the Door / Address Inconsistency
                 new EmergencyCall
                 {
                     SlotNumber = 2,
@@ -70,7 +67,7 @@ namespace StayOnTheLine.Systems
                     PanicPercentage = 60,
                     Status = CallQueueStatus.Waiting,
                     RequiresUnit = true,
-                    HasDiscrepancy = false, // the script gives Bell Street no evidence clue
+                    HasDiscrepancy = false,
                     AskResponse = "CALLER 2: I'm in my bedroom. I locked the door, too.\nCALLER 2: I can still hear someone moving around outside. Please, I don't think they know I'm here.",
                     LogResponse = "SYSTEM: ADDRESS RECEIVED.\nSYSTEM: ADDRESS STATUS: INCONSISTENT WITH RECENT RECORD.",
                     TraceResponse = "CALLER 2: Fourteen Bell Street. It's the house with the broken streetlight near the corner.\nSYSTEM: ADDRESS RECEIVED: 14 BELL STREET.\nSYSTEM: ADDRESS STATUS: INCONSISTENT WITH RECENT RECORD.",
@@ -86,7 +83,6 @@ namespace StayOnTheLine.Systems
                     SupervisorFlag = string.Empty
                 },
 
-                // CALL 03: Chloe — Calling for Krisha / Fourteen Bell Street
                 new EmergencyCall
                 {
                     SlotNumber = 3,
@@ -115,7 +111,6 @@ namespace StayOnTheLine.Systems
                     SupervisorFlag = string.Empty
                 },
 
-                // CALL 04: Line 08 (Restricted)
                 new EmergencyCall
                 {
                     SlotNumber = 4,

@@ -2,7 +2,6 @@ using System;
 
 namespace StayOnTheLine.Models.Dialogue
 {
-    /// <summary>Who a scene line belongs to; decides the bubble side and styling.</summary>
     public enum ChatSender
     {
         Stef,
@@ -12,20 +11,12 @@ namespace StayOnTheLine.Models.Dialogue
         Charm
     }
 
-    /// <summary>
-    /// Where a line is delivered: the records terminal (messenger thread)
-    /// or the room around the desk (spoken caption under the monitor).
-    /// </summary>
     public enum ChatChannel
     {
         Terminal,
         Room
     }
 
-    /// <summary>
-    /// Scene events a line triggers when it is delivered. Flags, so one line
-    /// can (for example) close the audit log and bring Charm to the desk at once.
-    /// </summary>
     [Flags]
     public enum SceneCue
     {

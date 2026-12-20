@@ -10,30 +10,16 @@ using StayOnTheLine.Systems.Dialogue;
 
 namespace StayOnTheLine.Forms
 {
-    /// <summary>
-    /// SHIFT 3 – RECORDS, following the Shift 3 flowchart. Kept in its own file so the shared
-    /// shift screen doesn't grow further. Same building blocks as Shift 2 (answer / ask / next-call
-    /// choices); Stef's two records-terminal threads open in <see cref="StefSceneForm"/>.
-    ///
-    /// Flow: Stef's message (before call convo, 01:50 AM) → shift briefing → Call 1 (window,
-    /// 28 Ashford St) → Call 2 (inside the house, 62 Maple St) → Call 3 (outside the door,
-    /// 28 Ashford St again) → audit notification (Clue 3) → Stef's end-shift thread → finish shift.
-    ///
-    /// The flowchart's loops are kept: questions return to the options, and a group of questions
-    /// "converges" (adds the next lines) once every question in the group has been asked.
-    /// </summary>
     public partial class ShiftPlayForm
     {
         private const string S3StefBeforeCalls = "s3.stef1";
         private const string S3Briefing = "s3.briefing";
         private const string S3StefEndShift = "s3.stef2";
 
-        // Evidence flags written to OperatorProfile.AnomalyFlags
         private const string FlagMapleTimestamp = "MapleStreetTimestamp";
         private const string FlagAuditDuringCall = "AuditActivityDuringCall";
         private const string FlagAuditPreserved = "Shift3AuditEntryPreserved";
 
-        /// <summary>The first call only starts ringing after Stef's message and the briefing.</summary>
         private bool Shift3BriefingPending =>
             Scenario.ShiftNumber == 3 && _activeCallIndex == 0 && !Shift2Asked(S3Briefing);
 
@@ -47,13 +33,9 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        /// <summary>Appends a group's convergence lines to whichever of its questions is asked last.</summary>
         private string Converge(string[] group, string key, string reply, string convergence) =>
             group.Where(k => k != key).All(Shift2Asked) ? reply + "\n\n" + convergence : reply;
 
-        // ──────────────────────────────────────────────────────────────
-        // BEFORE CALL CONVO + SHIFT BRIEFING + CALL 01 (28 Ashford Street, someone at the window)
-        // ──────────────────────────────────────────────────────────────
         private void AddShift3Call1(EmergencyCall call, List<ActionChoice> choices)
         {
             switch (call.Stage)
@@ -61,7 +43,6 @@ namespace StayOnTheLine.Forms
                 case CallStage.Ringing:
                     if (!Shift2Asked(S3StefBeforeCalls))
                     {
-                        // [01:50 AM — Dispatch Center] [The player receives a message on the records terminal.]
                         choices.Add(Shift3RecordsTerminalChoice("01:50 AM", "💬 Read the message on the records terminal",
                             StefConversation.MidShift(), S3StefBeforeCalls));
                     }
@@ -71,14 +52,11 @@ namespace StayOnTheLine.Forms
                     }
                     else
                     {
-                        // Wait for the first call to ring → *call ringing*
                         choices.Add(Shift2AnswerChoice(call, "INCOMING LINE 01", "📞 Answer call"));
                     }
                     break;
 
                 case CallStage.Inquiry:
-                    // The three questions loop back to the options; once all three are asked they
-                    // converge on the caller describing the person and the location being verified.
                     string[] tier1 = { "s3.c1.enter", "s3.c1.address", "s3.c1.safe" };
                     const string tier1Converge =
                         "CALLER 1: I can't see their face. They're just standing there.\n" +
@@ -116,7 +94,6 @@ namespace StayOnTheLine.Forms
                             }));
                     }
 
-                    // After converging: asking about the person again gives the description and Charm's remark
                     if (tier1.All(Shift2Asked) && !Shift2Asked("s3.c1.describe"))
                     {
                         choices.Add(Shift2Option("s3.c1.describe", "INTRUDER", "🪟 Ask whether the person has tried to enter",
@@ -131,7 +108,6 @@ namespace StayOnTheLine.Forms
 
                     choices.Add(Shift3DispatchChoice(() =>
                     {
-                        // IF THE LOCATION IS SUFFICIENTLY ESTABLISHED AND THE SITUATION WARRANTS DISPATCH
                         if (call.AddressVerified)
                         {
                             StartTypewriter(Shift3DispatchUnit(call) +
@@ -140,7 +116,6 @@ namespace StayOnTheLine.Forms
                         }
                         else
                         {
-                            // ELSE → back to the options
                             StartTypewriter("SYSTEM: ADDITIONAL INFORMATION REQUIRED.");
                         }
                     }));
@@ -152,9 +127,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // CALL 02 – "Please, someone is inside my house." (62 Maple Street)
-        // ──────────────────────────────────────────────────────────────
         private void AddShift3Call2(EmergencyCall call, List<ActionChoice> choices)
         {
             switch (call.Stage)
@@ -164,13 +136,11 @@ namespace StayOnTheLine.Forms
                     break;
 
                 case CallStage.Inquiry:
-                    // Tier 1 converges on "They're reading your messages."
                     string[] tier1 = { "s3.c2.safer", "s3.c2.address", "s3.c2.log" };
                     const string tier1Converge =
                         "CALLER 2: They're looking at something.\nCALLER 2: They're reading your messages.\nSYSTEM: SIGNAL UNSTABLE.";
                     void AfterTier1() { if (tier1.All(Shift2Asked)) SetCallSignal("UNSTABLE"); }
 
-                    // Tier 2 converges on the signal being lost, which ends the call
                     string[] tier2 = { "s3.c2.means", "s3.c2.verify", "s3.c2.flag" };
                     string tier2Converge =
                         "[The line crackles.]\nSYSTEM: SIGNAL LOST.\n\n" +
@@ -255,12 +225,10 @@ namespace StayOnTheLine.Forms
                         }
                     }
 
-                    // The call may have just ended (signal lost); no dispatch after that
                     if (call.Stage != CallStage.Inquiry) break;
 
                     choices.Add(Shift3DispatchChoice(() =>
                     {
-                        // IF THE LOCATION IS SUFFICIENTLY ESTABLISHED
                         if (call.AddressVerified)
                         {
                             StartTypewriter(Shift3DispatchUnit(call) + "\nSYSTEM: DISPATCH RECORDED.\nCALLER 2: Thank you. Please hurry.");
@@ -268,7 +236,6 @@ namespace StayOnTheLine.Forms
                         }
                         else
                         {
-                            // ELSE → back to the options
                             StartTypewriter("SYSTEM: ADDITIONAL LOCATION INFORMATION REQUIRED.");
                         }
                     }));
@@ -280,9 +247,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // CALL 03 – "Someone's outside my door." (28 Ashford Street, again)
-        // ──────────────────────────────────────────────────────────────
         private void AddShift3Call3(EmergencyCall call, List<ActionChoice> choices)
         {
             switch (call.Stage)
@@ -292,8 +256,6 @@ namespace StayOnTheLine.Forms
                     break;
 
                 case CallStage.Inquiry:
-                    // Tier 1 converges on the caller asking if you're still there and
-                    // Charm's "Don't leave them waiting" from the neighboring console.
                     string[] tier1 = { "s3.c3.details", "s3.c3.address", "s3.c3.danger" };
                     string tier1Converge =
                         "CALLER 3: Hello? Are you still there?\nCALLER 3: They moved closer to the door.\n\n" +
@@ -332,7 +294,6 @@ namespace StayOnTheLine.Forms
 
                     if (!tier1.All(Shift2Asked)) break;
 
-                    // Tier 2: asking Charm and focusing on the caller both loop back; only dispatch ends the call
                     if (!Shift2Asked("s3.c3.charm"))
                     {
                         choices.Add(Shift2Option("s3.c3.charm", "CHARM", "🎧 Ask Charm what she means by that",
@@ -376,9 +337,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // After Call 3: audit notification (Clue 3), END-SHIFT CONVERSATION, FINISH SHIFT 3
-        // ──────────────────────────────────────────────────────────────
         private void AddShift3AfterCalls(List<ActionChoice> choices)
         {
             if (!Shift2Asked("s3.notice"))
@@ -404,7 +362,6 @@ namespace StayOnTheLine.Forms
                 return;
             }
 
-            // [The player can preserve the audit entry or return to the call queue.]
             if (!Shift2Asked("s3.preserve") && !Shift2Asked("s3.queue"))
             {
                 choices.Add(Shift2Option("s3.preserve", "PRESERVE", "🔒 Preserve the audit entry",
@@ -441,10 +398,6 @@ namespace StayOnTheLine.Forms
             });
         }
 
-        // ──────────────────────────────────────────────────────────────
-        // Shift 3 helpers
-        // ──────────────────────────────────────────────────────────────
-
         private void Shift3VerifyLocation(EmergencyCall call)
         {
             call.IdentityVerified = true;
@@ -454,7 +407,6 @@ namespace StayOnTheLine.Forms
             UpdateQueueCards();
         }
 
-        /// <summary>Two units for the whole shift; once they're gone, dispatch only logs the request.</summary>
         private string Shift3DispatchUnit(EmergencyCall call)
         {
             AudioManager.Instance.PlayInkStamp();
@@ -473,14 +425,6 @@ namespace StayOnTheLine.Forms
             OnClick = onClick
         };
 
-        // ──────────────────────────────────────────────────────────────
-        // Shift 3 briefing scene (flowchart "Shift Briefing"), played in the room
-        // ──────────────────────────────────────────────────────────────
-
-        /// <summary>
-        /// Shift Briefing scene (after Steff's thread): Ysa and Charm at the desk.
-        /// The first call only starts ringing once the scene is over.
-        /// </summary>
         private ActionChoice Shift3BriefingChoice() => new ActionChoice
         {
             Tag = "SHIFT BRIEFING",
@@ -503,15 +447,11 @@ namespace StayOnTheLine.Forms
                 }, () =>
                 {
                     _shift2Asked.Add(S3Briefing);
-                    UpdateDynamicChoices(); // Wait for the first call to ring → *call ringing*
+                    UpdateDynamicChoices();
                 });
             }
         };
 
-        /// <summary>
-        /// Opens one of Stef's records-terminal threads over the shift. Finishing it marks the step
-        /// done (its evidence flags land on the profile); backing out leaves the message unread.
-        /// </summary>
         private ActionChoice Shift3RecordsTerminalChoice(string tag, string caption, ConversationScript script, string doneKey) => new ActionChoice
         {
             Tag = tag,

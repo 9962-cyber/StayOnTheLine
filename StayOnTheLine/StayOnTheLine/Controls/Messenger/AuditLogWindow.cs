@@ -8,11 +8,8 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Controls.Messenger
 {
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// Read-only records-archive audit log, drawn as a dark terminal next to the messenger.
-    /// Rows print one at a time; rows tied to the player's login flicker red, then the two
-    /// detection lines type out and <see cref="RevealCompleted"/> fires so the scene can let
-    /// Stef react.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public sealed class AuditLogWindow : Control, IThemedControl
     {
@@ -79,7 +76,7 @@ namespace StayOnTheLine.Controls.Messenger
                 _completed = true;
                 RevealCompleted?.Invoke(this, EventArgs.Empty);
             }
-            Invalidate(); // keeps the cursor blinking and flagged rows flickering
+            Invalidate();
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -109,7 +106,6 @@ namespace StayOnTheLine.Controls.Messenger
             var t = _theme;
             Shapes.Prepare(g);
 
-            // Title bar
             var bar = new Rectangle(0, 0, Width, t.S(30));
             using (var barFill = new SolidBrush(Color.FromArgb(46, 18, 20))) g.FillRectangle(barFill, bar);
             using (var title = new SolidBrush(Color.FromArgb(236, 206, 204)))
@@ -148,7 +144,6 @@ namespace StayOnTheLine.Controls.Messenger
                 y += rowH;
             }
 
-            // Detection lines after the table
             int footerStart = _records.Count * FramesPerRow + FramesPerRow;
             y += t.F(14);
             for (int i = 0; i < _footer.Length; i++)
@@ -162,14 +157,12 @@ namespace StayOnTheLine.Controls.Messenger
                 y += t.F(22);
             }
 
-            // Blinking block cursor
             if ((_frame / 6) % 2 == 0)
             {
                 using var cursor = new SolidBrush(Ink);
                 g.FillRectangle(cursor, pad, y + t.F(4), t.F(8), t.F(14));
             }
 
-            // Phosphor scanlines over the whole log
             using var scan = new Pen(Color.FromArgb(28, 0, 0, 0));
             for (int sy = 0; sy < Height; sy += 3) g.DrawLine(scan, 0, sy, Width, sy);
 

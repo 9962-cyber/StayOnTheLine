@@ -7,19 +7,11 @@ using StayOnTheLine.Systems;
 
 namespace StayOnTheLine.Controls
 {
-    /// <summary>
-    /// One line of a phone-call scene. An empty speaker is narration / system text.
-    /// <paramref name="Background"/> switches the place shown (null keeps the current one);
-    /// <paramref name="ClearPortrait"/> takes the character off screen (e.g. terminal output nobody is saying).
-    /// </summary>
     public sealed record CallSceneLine(string Speaker, string Text, Image? Portrait, string Tag, Image? Background = null, bool ClearPortrait = false);
 
     /// <summary>
-    /// OOP Principle: ENCAPSULATION
-    /// A live call shown as a story scene: the caller's room behind, the caller on the phone, the
-    /// usual double-ruled dialogue box, and the call's choices as buttons under it. It knows nothing
-    /// about calls or scripts — the shift screen feeds it lines and choice captions and is told which
-    /// choice was clicked, so the call logic stays where it is.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from System.Windows.Forms.Control.
     /// </summary>
     public sealed class PhoneCallScene : Control
     {
@@ -32,10 +24,8 @@ namespace StayOnTheLine.Controls
         private bool _endAfterLines;
         private int _typed;
 
-        /// <summary>The player picked choice <c>index</c> (same order as given to <see cref="SetChoices"/>).</summary>
         public event EventHandler<int>? ChoiceSelected;
 
-        /// <summary>The call's last lines have been read and the scene closed itself.</summary>
         public event EventHandler? Ended;
 
         private Image? _sceneBackground;
@@ -54,7 +44,6 @@ namespace StayOnTheLine.Controls
             }
         }
 
-        /// <summary>True from the first line until the scene closes.</summary>
         public bool Active { get; private set; }
 
         public PhoneCallScene()
@@ -85,13 +74,12 @@ namespace StayOnTheLine.Controls
                 if (_typed >= _current.Text.Length)
                 {
                     _typeTimer.Stop();
-                    if (_queue.Count == 0 && !_endAfterLines) ShowChoices(); // the question is on screen: offer the answers
+                    if (_queue.Count == 0 && !_endAfterLines) ShowChoices();
                 }
                 Invalidate(BoxRect());
             };
         }
 
-        /// <summary>Queues lines; the scene opens if it was closed.</summary>
         public void PlayLines(IEnumerable<CallSceneLine> lines)
         {
             foreach (var line in lines) _queue.Enqueue(line);
@@ -109,8 +97,8 @@ namespace StayOnTheLine.Controls
         public bool IsTyping => _current != null && _typed < _current.Text.Length;
         public bool HasQueuedLines => _queue.Count > 0;
         public event EventHandler? LineAdvanceRequested;
+        public event EventHandler? FastForwardRequested;
 
-        /// <summary>Completes typing immediately for the current line.</summary>
         public void CompleteTyping()
         {
             if (_current == null) return;
@@ -123,7 +111,6 @@ namespace StayOnTheLine.Controls
             }
         }
 
-        /// <summary>Immediately completes all lines and displays pending choices or closes the call scene.</summary>
         public void CompleteAll()
         {
             _queue.Clear();
@@ -143,10 +130,10 @@ namespace StayOnTheLine.Controls
                 Invalidate();
                 return;
             }
-            Close();
+            LineAdvanceRequested?.Invoke(this, EventArgs.Empty);
+            Invalidate();
         }
 
-        /// <summary>Choices shown once every queued line has been read.</summary>
         public void SetChoices(IReadOnlyList<(string Caption, bool Recommended)> choices)
         {
             _endAfterLines = false;
@@ -154,7 +141,6 @@ namespace StayOnTheLine.Controls
             if (_queue.Count == 0 && _current != null && _typed >= _current.Text.Length) ShowChoices();
         }
 
-        /// <summary>The call is over: close the scene after the remaining lines.</summary>
         public void EndAfterLines()
         {
             _endAfterLines = true;
@@ -163,7 +149,6 @@ namespace StayOnTheLine.Controls
             if (_queue.Count == 0 && _current == null) Close();
         }
 
-        /// <summary>Closes immediately (e.g. the player switched to another line).</summary>
         public void Close()
         {
             _queue.Clear();
@@ -183,7 +168,6 @@ namespace StayOnTheLine.Controls
             }
         }
 
-        /// <summary>Space / Enter / click: finish the typing line, or move to the next one.</summary>
         public void Advance()
         {
             if (_current == null) return;
@@ -213,7 +197,6 @@ namespace StayOnTheLine.Controls
             LineAdvanceRequested?.Invoke(this, EventArgs.Empty);
         }
 
-        /// <summary>Number keys pick the visible choices.</summary>
         public bool TrySelect(int index)
         {
             if (index < 0 || index >= _buttons.Count) return false;
@@ -287,7 +270,14 @@ namespace StayOnTheLine.Controls
                 long now = Environment.TickCount64;
                 if (now - _lastClickTicks <= SystemInformation.DoubleClickTime)
                 {
-                    CompleteAll();
+                    if (FastForwardRequested != null)
+                    {
+                        FastForwardRequested.Invoke(this, EventArgs.Empty);
+                    }
+                    else
+                    {
+                        CompleteAll();
+                    }
                 }
                 else
                 {
@@ -302,7 +292,14 @@ namespace StayOnTheLine.Controls
         {
             if (_buttons.Count == 0)
             {
-                CompleteAll();
+                if (FastForwardRequested != null)
+                {
+                    FastForwardRequested.Invoke(this, EventArgs.Empty);
+                }
+                else
+                {
+                    CompleteAll();
+                }
             }
             base.OnDoubleClick(e);
         }
@@ -314,7 +311,6 @@ namespace StayOnTheLine.Controls
             LayoutButtons();
         }
 
-        // Layout (design units at 1080p): box near the bottom, choices in rows of three beneath it
         private float S => Height / 1080f;
 
         private Rectangle BoxRect()
@@ -329,7 +325,6 @@ namespace StayOnTheLine.Controls
         private void LayoutButtons()
         {
             if (_buttons.Count == 0 || Width <= 0) return;
-            // Three evenly spaced buttons per row under the box, each centred in its third
             var box = BoxRect();
             int btnW = (int)(box.Width * 0.21f);
             int btnH = (int)(84 * S);
@@ -361,7 +356,6 @@ namespace StayOnTheLine.Controls
             g.SmoothingMode = SmoothingMode.AntiAlias;
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
 
-            // 1. The caller's room, cover-fit, darkened at the edges
             if (SceneBackground != null)
             {
                 float k = Math.Max((float)W / SceneBackground.Width, (float)H / SceneBackground.Height);
@@ -380,7 +374,6 @@ namespace StayOnTheLine.Controls
                 g.FillRectangle(vignette, 0, 0, W, H);
             }
 
-            // 2. The caller on the phone, standing on the right (the dialogue box overlaps her)
             if (_portrait != null)
             {
                 int ph = (int)(H * 1.02f);
@@ -408,7 +401,6 @@ namespace StayOnTheLine.Controls
                 g.DrawImageUnscaled(_cachedBackdrop, 0, 0);
             }
 
-            // 3. Dialogue box: near-black with the double white rule
             var rc = BoxRect();
             using (var bg = new SolidBrush(Color.FromArgb(225, 8, 8, 8))) g.FillRectangle(bg, rc);
             using (var outer = new Pen(Color.FromArgb(225, 255, 255, 255), 1.5f)) g.DrawRectangle(outer, rc.X + 2, rc.Y + 2, rc.Width - 5, rc.Height - 5);

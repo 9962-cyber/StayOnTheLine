@@ -10,14 +10,8 @@ using StayOnTheLine.Systems;
 namespace StayOnTheLine.Forms
 {
     /// <summary>
-    /// OOP Principles Demonstrated:
-    /// 1. INHERITANCE: Inherits from BaseShiftForm (which inherits from BaseGameForm).
-    /// 2. POLYMORPHISM: Overrides lifecycle hooks (OnShiftStarted, OnCallSelected,
-    ///    OnActionExecuted) to drive Shift 1's interactive training scenario.
-    /// 3. ENCAPSULATION: Encapsulates dual-view state machine (DeskRoom vs ComputerTerminal),
-    ///    CRT scanline rendering, teletype typewriter animation, panic/trust decay timers,
-    ///    visual tutorial guidance system, and physical End-of-Shift clipboard modal.
-    /// 4. ABSTRACTION: Decouples UI interactions from scenario scripts via IShiftScenario.
+    /// OOP Principle: INHERITANCE
+    /// Inherits from BaseShiftForm (which inherits from BaseGameForm).
     /// </summary>
     public partial class ShiftPlayForm : BaseShiftForm
     {
@@ -32,40 +26,31 @@ namespace StayOnTheLine.Forms
         [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
         public Action<OperatorProfile>? OnShiftTransitionRequested { get; set; }
 
-        // Assets
         private Image? _imgDeskRoom;
         private Image? _imgComputerDesk;
         private Image? _imgShiftBriefingBook;
         private Image? _imgEndShiftBg;
         private Image? _imgEndShiftBoard;
 
-        // Shift Scenario & Calls
         private readonly List<EmergencyCall> _calls;
         private int _activeCallIndex = 0;
         private EmergencyCall CurrentCall => _calls[Math.Clamp(_activeCallIndex, 0, _calls.Count - 1)];
 
-        // Real-time Stop Watch / Timer
         private readonly System.Windows.Forms.Timer _shiftTimer = new();
         private DateTime _shiftStartTime = DateTime.Now;
 
-        // Typewriter Animation
         private readonly System.Windows.Forms.Timer _typewriterTimer = new();
         private string _targetDialogue = string.Empty;
         private string _displayedDialogue = string.Empty;
         private int _typewriterCharIndex = 0;
 
-        // Real-Time Panic Decay & Reassurance Cooldown Timers
         private readonly System.Windows.Forms.Timer _panicDecayTimer = new();
         private readonly System.Windows.Forms.Timer _reassuranceCooldownTimer = new();
         private int _reassuranceCooldownSeconds = 0;
 
-        // Tutorial Visual Guidance System (Pulse & Highlights)
         private readonly System.Windows.Forms.Timer _tutorialPulseTimer = new();
         private bool _pulseHighlight = false;
 
-        // Shift 2 Specific Dialogue & Discrepancy Tracking
-
-        // UI Controls for Desk Room View
         private Panel _pnlDeskHeader = null!;
         private Label _lblDeskHeaderTitle = null!;
         private Label _lblDeskHotspot = null!;
@@ -74,9 +59,8 @@ namespace StayOnTheLine.Forms
         private Label _btnDeskSettings = null!;
         private Label _btnDeskEndShift = null!;
         private Panel? _pnlManualModal;
-        private int _manualTab = 0; // 0 = Directive Protocols, 1 = Evidence Dossier
+        private int _manualTab = 0;
 
-        // Protocol Pause Menu & Autosave HUD
         private Panel? _pnlPauseMenu;
         private Panel? _pnlPauseCard;
         private Label? _lblPauseSubtitle;
@@ -87,7 +71,6 @@ namespace StayOnTheLine.Forms
         private long _lastEnterPressTicks;
         private long _lastTranscriptClickTicks;
 
-        // UI Controls for Computer Terminal View
         private Panel _pnlCrtScreen = null!;
         private Label _lblDeskStickyNote = null!;
         private Label _btnBackToDesk = null!;
@@ -95,20 +78,17 @@ namespace StayOnTheLine.Forms
         private Label _btnTerminalEndShift = null!;
         private Panel? _pnlDebriefModal;
 
-        // Controls inside CRT Screen
         private Label _lblCrtHeaderLeft = null!;
         private Label _lblCrtHeaderCenter = null!;
         private Label _lblCrtHeaderTimer = null!;
         private Label _lblProtocolChecklist = null!;
         private Label _lblGuideArrow = null!;
 
-        // Queue list on left
         private Panel _pnlQueueContainer = null!;
         private Label _lblQueueHeader = null!;
         private readonly List<Panel> _queueCards = new();
         private Label _lblQueueFooter = null!;
 
-        // Active Call Box (center)
         private Panel _pnlCallBox = null!;
         private Label _lblCallerName = null!;
         private Panel _pnlTranscriptScroll = null!;
@@ -120,14 +100,12 @@ namespace StayOnTheLine.Forms
         private int _transcriptScrollY = 0;
         private int _supervisorScrollY = 0;
 
-        // Telemetry Row
         private Panel _pnlTelemetry = null!;
         private Label _lblLocation = null!;
         private Label _lblSignal = null!;
         private Label _lblTrust = null!;
         private Label _lblPanic = null!;
 
-        // Dynamic Action Choices
         private class ActionChoice
         {
             public string Tag { get; set; } = string.Empty;
@@ -144,12 +122,10 @@ namespace StayOnTheLine.Forms
         private readonly List<ActionChoice> _currentChoices = new();
         private readonly Label[] _actionButtons = new Label[6];
 
-        // CRT text scales with the monitor so it never outgrows its boxes
         private readonly Dictionary<Control, Font> _crtBaseFonts = new();
         private float _crtFontScale = 1f;
         private float _deskFontScale = -1f;
 
-        // Clue 01 Notification Banner & Supervisor Teletype Bar
         private Label _lblClueBanner = null!;
         private Panel _pnlSupervisorContainer = null!;
         private Panel _pnlSupervisorScroll = null!;
@@ -157,19 +133,15 @@ namespace StayOnTheLine.Forms
         private Label _btnSupervisorScrollUp = null!;
         private Label _btnSupervisorScrollDown = null!;
 
-        // Charmee speaks from the neighboring console, not through the CRT
         private Controls.CharacterDialogueBox _charmDialogue = null!;
         private readonly Dictionary<string, Image?> _charmPortraits = new(StringComparer.OrdinalIgnoreCase);
-        private readonly HashSet<string> _charmQueuedLines = new();   // lines in the current pop-up run
+        private readonly HashSet<string> _charmQueuedLines = new();
         private string _lastSystemBarText = "SYSTEM: ALL TRUNK LINES MONITORED.";
 
-        // A response plays in script order: the CRT types the caller/system part, then Charmee
-        // speaks in her pop-up, then the next CRT part continues, and so on.
         private sealed record ScriptSegment(string? CrtText, List<(string Speaker, string Text)>? CharmLines, bool Docked = false);
         private readonly Queue<ScriptSegment> _scriptSegments = new();
         private bool _freshTranscriptPending;
 
-        // Who answers queue-misclicks: Krisha trains you in Shift 1; afterwards the switchboard does
         private string QueueAdvisor => Scenario.ShiftNumber == 1 ? "KRISHA" : "SYSTEM";
 
         public ShiftPlayForm(OperatorProfile profile, IShiftScenario scenario) : base(profile, scenario)
@@ -183,7 +155,6 @@ namespace StayOnTheLine.Forms
             _charmDialogue.Finished += (s, e) => PlayNextSegment();
             _charmDialogue.VisibleChanged += (s, e) =>
             {
-                // While Charmee talks, the room scene replaces the desk / terminal; restore it afterwards
                 bool scene = _charmDialogue.Visible && !_charmDialogue.Docked;
                 bool reportOpen = _pnlDebriefModal != null && _pnlDebriefModal.Visible;
                 bool isTerminal = !scene && !reportOpen && _currentView == ViewState.ComputerTerminal;
@@ -252,25 +223,18 @@ namespace StayOnTheLine.Forms
 
         private void LoadAssets()
         {
-            // 1. Desk Room Background
             _imgDeskRoom = TryLoadImage("maingameplay_bg.png");
 
-            // 2. Computer Terminal Mockup Background (Prefer user asset computerscreenforcall.png)
             _imgComputerDesk = TryLoadImage("computerscreenforcall.png") ?? TryLoadImage("computer_desk_ui.jpg");
 
-            // 3. Shift Directive / Briefing Manual
             _imgShiftBriefingBook = TryLoadImage("briefing_book.png");
 
-            // 4. End of Shift Background & Photorealistic Clipboard Board
             _imgEndShiftBg = TryLoadImage("endshiftsummary_bg.png");
             _imgEndShiftBoard = TryLoadImage("endshift_clipboard.png");
         }
 
         private void InitializeCustomUI()
         {
-            // -------------------------------------------------------------
-            // 1. DESK ROOM VIEW CONTROLS
-            // -------------------------------------------------------------
             _pnlDeskHeader = new Panel
             {
                 BackColor = Color.FromArgb(200, 10, 14, 10),
@@ -341,7 +305,6 @@ namespace StayOnTheLine.Forms
             _pnlDeskHeader.Controls.Add(_btnDeskSettings);
             Controls.Add(_pnlDeskHeader);
 
-            // Clickable Hotspot on Computer Monitor in Desk View
             _lblDeskHotspot = new Label
             {
                 Text = "▶  CLICK TO ACCESS DISPATCH COMPUTER TERMINAL  ◀\n[ INCOMING EMERGENCY TRUNK LINES ACTIVE ]",
@@ -366,7 +329,6 @@ namespace StayOnTheLine.Forms
             };
             Controls.Add(_lblDeskHotspot);
 
-            // Clickable Hotspot for Directive Binder / 10-Codes on Desk
             _lblDeskBookHotspot = new Label
             {
                 Text = "📖  INSPECT STATION DIRECTIVE BINDER & 10-CODES",
@@ -391,7 +353,6 @@ namespace StayOnTheLine.Forms
             };
             Controls.Add(_lblDeskBookHotspot);
 
-            // Tactile Sticky Note on Computer Desk below Monitor (matching computerscreenforcall.png)
             _lblDeskStickyNote = new Label
             {
                 Text = GetStickyNoteText(),
@@ -406,9 +367,6 @@ namespace StayOnTheLine.Forms
             _lblDeskStickyNote.Click += (s, e) => ShowStickyNoteDialog();
             Controls.Add(_lblDeskStickyNote);
 
-            // -------------------------------------------------------------
-            // 2. COMPUTER TERMINAL VIEW CONTROLS
-            // -------------------------------------------------------------
             _btnBackToDesk = new Label
             {
                 Text = "< Back",
@@ -459,7 +417,6 @@ namespace StayOnTheLine.Forms
             _btnTerminalEndShift.MouseLeave += (s, e) => _btnTerminalEndShift.BackColor = Color.FromArgb(180, 26, 48, 28);
             Controls.Add(_btnTerminalEndShift);
 
-            // The CRT Screen Canvas
             _pnlCrtScreen = new Panel
             {
                 BackColor = Color.FromArgb(240, 6, 14, 8),
@@ -468,7 +425,6 @@ namespace StayOnTheLine.Forms
             _pnlCrtScreen.Paint += PnlCrtScreen_Paint;
             Controls.Add(_pnlCrtScreen);
 
-            // Header labels inside CRT
             _lblCrtHeaderLeft = new Label
             {
                 Text = $"NIGHT DESK // SHIFT 0{Scenario.ShiftNumber}",
@@ -498,7 +454,6 @@ namespace StayOnTheLine.Forms
             _pnlCrtScreen.Controls.Add(_lblCrtHeaderCenter);
             _pnlCrtScreen.Controls.Add(_lblCrtHeaderTimer);
 
-            // Tutorial / Operational Protocol Checklist Strip (Across CRT under Header)
             _lblProtocolChecklist = new Label
             {
                 Text = Scenario.HasTutorialGuidance
@@ -512,7 +467,6 @@ namespace StayOnTheLine.Forms
             };
             _pnlCrtScreen.Controls.Add(_lblProtocolChecklist);
 
-            // Guide Arrow Label (Pulsing Phosphor Marker)
             _lblGuideArrow = new Label
             {
                 Text = "◄── [ACTION]",
@@ -526,7 +480,6 @@ namespace StayOnTheLine.Forms
             };
             _pnlCrtScreen.Controls.Add(_lblGuideArrow);
 
-            // Left Queue Panel
             _pnlQueueContainer = new Panel
             {
                 BackColor = Color.FromArgb(150, 4, 10, 6),
@@ -559,7 +512,6 @@ namespace StayOnTheLine.Forms
             BuildQueueCards();
             _pnlCrtScreen.Controls.Add(_pnlQueueContainer);
 
-            // Active Call Box (Dialogue Transcript)
             _pnlCallBox = new Panel
             {
                 BackColor = Color.FromArgb(180, 5, 12, 7),
@@ -679,7 +631,6 @@ namespace StayOnTheLine.Forms
             _pnlTranscriptScroll.DoubleClick += (s, e) => SkipAllDialogue();
             _lblCallTranscript.DoubleClick += (s, e) => SkipAllDialogue();
 
-            // Telemetry Row (Location / Signal / Trust / Panic)
             _pnlTelemetry = new Panel
             {
                 BackColor = Color.Transparent
@@ -719,7 +670,6 @@ namespace StayOnTheLine.Forms
             _pnlTelemetry.Controls.AddRange(new Control[] { _lblLocation, _lblSignal, _lblTrust, _lblPanic });
             _pnlCrtScreen.Controls.Add(_pnlTelemetry);
 
-            // Clue Notification Banner across CRT screen
             _lblClueBanner = new Label
             {
                 Text = "⭐ EVIDENCE FLAGGED: CLUE 01 — BELL STREET TIMESTAMP PARADOX",
@@ -732,7 +682,6 @@ namespace StayOnTheLine.Forms
             };
             _pnlCrtScreen.Controls.Add(_lblClueBanner);
 
-            // The 6 Dynamic Action Choice Buttons
             for (int i = 0; i < 6; i++)
             {
                 var btn = MakeActionButton();
@@ -740,7 +689,6 @@ namespace StayOnTheLine.Forms
                 _pnlCrtScreen.Controls.Add(btn);
             }
 
-            // Supervisor Teletype Container & Bar
             _pnlSupervisorContainer = new Panel
             {
                 BackColor = Color.FromArgb(200, 3, 8, 4),
@@ -820,7 +768,6 @@ namespace StayOnTheLine.Forms
             _pnlSupervisorScroll.MouseWheel += OnSupervisorMouseWheel;
             _lblSupervisorBar.MouseWheel += OnSupervisorMouseWheel;
 
-            // Timers
             _shiftTimer.Interval = 50;
             _shiftTimer.Tick += (s, e) => UpdateStopwatch();
             _shiftTimer.Start();
@@ -828,12 +775,10 @@ namespace StayOnTheLine.Forms
             _typewriterTimer.Interval = Math.Max(1, SettingsManager.Instance.Current.GetDelayPerCharacterMs());
             _typewriterTimer.Tick += (s, e) => UpdateTypewriter();
 
-            // Panic Decay Timer (+4% every 2s during Call 2 danger)
             _panicDecayTimer.Interval = 2000;
             _panicDecayTimer.Tick += (s, e) => UpdatePanicDecay();
             _panicDecayTimer.Start();
 
-            // Reassurance 15-second Cooldown Timer
             _reassuranceCooldownTimer.Interval = 1000;
             _reassuranceCooldownTimer.Tick += (s, e) =>
             {
@@ -848,7 +793,6 @@ namespace StayOnTheLine.Forms
                 }
             };
 
-            // Pulse Timer for Glowing Halos, Arrows & High-Panic Edge Pulse
             _tutorialPulseTimer.Interval = 600;
             _tutorialPulseTimer.Tick += (s, e) =>
             {
@@ -942,7 +886,6 @@ namespace StayOnTheLine.Forms
             _lblSignal.Text = $"SIGNAL: {call.SignalStatus}";
             _lblTrust.Text = $"TRUST: {call.TrustPercentage}%";
 
-            // Dynamic Trust Color Shading
             if (call.TrustPercentage >= 70)
                 _lblTrust.ForeColor = Color.FromArgb(140, 230, 150);
             else if (call.TrustPercentage >= 40)
@@ -950,7 +893,6 @@ namespace StayOnTheLine.Forms
             else
                 _lblTrust.ForeColor = Color.FromArgb(245, 110, 90);
 
-            // Dynamic Panic Color Shading & Pulsing Red Danger
             if (call.PanicPercentage >= 80)
             {
                 _lblPanic.Text = $"PANIC: {call.PanicPercentage}% ⚠";
@@ -1102,7 +1044,6 @@ namespace StayOnTheLine.Forms
 
                 card.Controls.AddRange(new Control[] { lblNum, lblLine, lblBadge });
 
-                // Wire click to safely handle queue selection
                 Action selectAction = () => TrySelectQueueCall(callIdx);
                 card.Click += (s, e) => selectAction();
                 lblNum.Click += (s, e) => selectAction();
@@ -1163,7 +1104,6 @@ namespace StayOnTheLine.Forms
         {
             if (targetIndex < 0 || targetIndex >= _calls.Count) return;
 
-            // Line 08 is strictly restricted by civil defense order
             if (_calls[targetIndex].IsRestricted)
             {
                 AudioManager.Instance.PlayFrequencyBlip();
@@ -1173,13 +1113,11 @@ namespace StayOnTheLine.Forms
                 return;
             }
 
-            // Already on this active call
             if (targetIndex == _activeCallIndex)
             {
                 return;
             }
 
-            // Attempting to select an already resolved call
             if (_calls[targetIndex].Status == CallQueueStatus.Resolved)
             {
                 AudioManager.Instance.PlayFrequencyBlip();
@@ -1187,7 +1125,6 @@ namespace StayOnTheLine.Forms
                 return;
             }
 
-            // Current call is still active/unresolved: cannot abandon it to pick up another queued call
             if (CurrentCall.Status != CallQueueStatus.Resolved)
             {
                 AudioManager.Instance.PlayFrequencyBlip();
@@ -1195,14 +1132,12 @@ namespace StayOnTheLine.Forms
                 return;
             }
 
-            // Current call IS resolved: operator is advancing to the next incoming emergency
             if (targetIndex == _activeCallIndex + 1)
             {
                 SelectCall(targetIndex);
                 return;
             }
 
-            // Operator attempted to skip multiple calls ahead in the queue
             AudioManager.Instance.PlayFrequencyBlip();
             _lblSupervisorBar.Text = $"{QueueAdvisor}: Trunk Line 0{(targetIndex + 1)} is holding in queue. Emergency dispatch protocol requires taking incoming calls in order!";
         }
@@ -1236,7 +1171,6 @@ namespace StayOnTheLine.Forms
                 using var borderPen = new Pen(borderCol, penWidth);
                 e.Graphics.DrawRectangle(borderPen, rc);
 
-                // Top Tag
                 float fs = _crtFontScale;
                 using var tagFont = FontManager.GetSmallCapsFont(9f * fs, FontStyle.Bold);
                 int tagH = Math.Max(12, (int)(16 * fs));
@@ -1246,7 +1180,6 @@ namespace StayOnTheLine.Forms
                 TextRenderer.DrawText(e.Graphics, tagText, tagFont, tagRect, tagCol,
                     TextFormatFlags.HorizontalCenter | TextFormatFlags.Top);
 
-                // Hotkey Badge [1], [2], [3], [4]
                 int btnIndex = Array.IndexOf(_actionButtons, lbl);
                 if (btnIndex >= 0 && btnIndex < 4)
                 {
@@ -1257,7 +1190,6 @@ namespace StayOnTheLine.Forms
                         TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPrefix);
                 }
 
-                // Main Caption
                 using var captionFont = FontManager.GetItalicFont(12.5f * fs);
                 int capTop = tagRect.Bottom;
                 var capRect = new Rectangle(6, capTop, lbl.Width - 12, lbl.Height - capTop - 3);
@@ -1420,7 +1352,7 @@ namespace StayOnTheLine.Forms
                     }
                 });
             }
-            else if (Scenario.ShiftNumber == 1 && _activeCallIndex == 0) // SHIFT 1 – CALL 01: Eleanor Vance (21 West Street, Apt 5B)
+            else if (Scenario.ShiftNumber == 1 && _activeCallIndex == 0)
             {
                 switch (call.Stage)
                 {
@@ -1577,7 +1509,7 @@ namespace StayOnTheLine.Forms
                         break;
                 }
             }
-            else if (Scenario.ShiftNumber == 1 && _activeCallIndex == 1) // SHIFT 1 – CALL 02: Chloe Bautista (14 Bell Street)
+            else if (Scenario.ShiftNumber == 1 && _activeCallIndex == 1)
             {
                 switch (call.Stage)
                 {
@@ -1633,7 +1565,6 @@ namespace StayOnTheLine.Forms
                         }
                         else
                         {
-                            // Calming Action with 15s Cooldown
                             if (_reassuranceCooldownSeconds > 0)
                             {
                                 choices.Add(new ActionChoice
@@ -1778,7 +1709,7 @@ namespace StayOnTheLine.Forms
                         break;
                 }
             }
-            else if (Scenario.ShiftNumber == 1 && _activeCallIndex == 2) // SHIFT 1 – CALL 03: Marcus Reed (88 Elm Ridge Road)
+            else if (Scenario.ShiftNumber == 1 && _activeCallIndex == 2)
             {
                 switch (call.Stage)
                 {
@@ -1935,10 +1866,7 @@ namespace StayOnTheLine.Forms
                 }
             }
 
-            // ══════════════════════════════════════════════════════════════
-            // SHIFT 2 DYNAMIC CHOICES (mirrors the Shift 2 script)
-            // ══════════════════════════════════════════════════════════════
-            else if (Scenario.ShiftNumber == 2 && _activeCallIndex == 0) // SHIFT 2 – CALL 01: Stranded Caller (Old Water Tower Road)
+            else if (Scenario.ShiftNumber == 2 && _activeCallIndex == 0)
             {
                 switch (call.Stage)
                 {
@@ -1947,7 +1875,6 @@ namespace StayOnTheLine.Forms
                         break;
 
                     case CallStage.Inquiry:
-                        // Protocol first: get the caller's name before anything else
                         if (!call.IdentityVerified)
                         {
                             choices.Add(Shift2Option("c1.name", "IDENTIFY", "📇 Ask for the caller's name",
@@ -1962,8 +1889,6 @@ namespace StayOnTheLine.Forms
                             break;
                         }
 
-                        // Per the script: the landmark and street-record branches converge on the caller
-                        // asking if you're still there; the danger question loops back to the options.
                         string[] locate = { "c1.landmark", "c1.records" };
                         string LocateReply(string key, string reply) =>
                             locate.Where(k => k != key).All(Shift2Asked)
@@ -1989,7 +1914,6 @@ namespace StayOnTheLine.Forms
                         }
                         else if (!Shift2Asked("c1.recheck"))
                         {
-                            // [If the player checks the location again.]
                             choices.Add(Shift2Option("c1.recheck", "RE-CHECK", "🔁 Check the location again",
                                 "SYSTEM: LOCATION CHECK: 5 MILES FROM WATER TOWER.",
                                 string.Empty));
@@ -2010,7 +1934,6 @@ namespace StayOnTheLine.Forms
                         break;
 
                     case CallStage.DiscrepancyChoice:
-                        // Flag and dispatch are alternatives; both end on the caller drifting away
                         const string driftingAway = "\n\nCALLER 1: You said you could find me.\nCALLER 1: Why does it keep getting farther away?\n[The line crackles.]\nSYSTEM: SIGNAL UNSTABLE.";
                         choices.Add(new ActionChoice
                         {
@@ -2054,7 +1977,7 @@ namespace StayOnTheLine.Forms
                         break;
                 }
             }
-            else if (Scenario.ShiftNumber == 2 && _activeCallIndex == 1) // SHIFT 2 – CALL 02: Bell Street door
+            else if (Scenario.ShiftNumber == 2 && _activeCallIndex == 1)
             {
                 switch (call.Stage)
                 {
@@ -2102,8 +2025,6 @@ namespace StayOnTheLine.Forms
                                 "SYSTEM: ADDRESS RECEIVED.\nSYSTEM: ADDRESS STATUS: INCONSISTENT WITH RECENT RECORD.",
                                 string.Empty));
                         }
-                        // Per the script: "safe" and "address" loop back to the questions; the "entered"
-                        // and "incident log" branches converge on the two ways to handle the call
                         if (Shift2Asked("c2.entered") && Shift2Asked("c2.log"))
                         {
                             choices.Add(new ActionChoice
@@ -2114,7 +2035,6 @@ namespace StayOnTheLine.Forms
                                 TagColor = Color.FromArgb(255, 195, 220),
                                 OnClick = () =>
                                 {
-                                    // The signal drops when "SYSTEM: CALLER DISCONNECTED." prints (see PlayNextSegment)
                                     AudioManager.Instance.PlayFrequencyBlip();
                                     StartTypewriter(
                                         "CHARM: Of course. You check the record; I'll take over the caller.\n[Charm puts on her headset.]\n" +
@@ -2155,7 +2075,7 @@ namespace StayOnTheLine.Forms
                         break;
                 }
             }
-            else if (Scenario.ShiftNumber == 2 && _activeCallIndex == 2) // SHIFT 2 – CALL 03: Chloe asking for Krisha
+            else if (Scenario.ShiftNumber == 2 && _activeCallIndex == 2)
             {
                 switch (call.Stage)
                 {
@@ -2164,8 +2084,6 @@ namespace StayOnTheLine.Forms
                         break;
 
                     case CallStage.Inquiry:
-                        // Tier 1: who is calling and why. All three branches converge (per the script)
-                        // on Chloe asking where Krisha is, and only then do the next questions open up.
                         string[] tier1 = { "c3.offshift", "c3.name", "c3.assist" };
                         bool tier1Done = tier1.All(Shift2Asked);
                         string Tier1Reply(string key, string reply) =>
@@ -2198,7 +2116,6 @@ namespace StayOnTheLine.Forms
                                 string.Empty));
                         }
 
-                        // Tier 2: what happened, where, and what the records say
                         if (tier1Done)
                         {
                             if (!Shift2Asked("c3.what"))
@@ -2223,8 +2140,6 @@ namespace StayOnTheLine.Forms
                             }
                         }
 
-                        // Tier 3: once all of tier 2 is asked. Both questions converge (per the script)
-                        // on Charmee noticing you, which leads to the player action.
                         string[] tier3 = { "c3.danger", "c3.surroundings" };
                         bool tier3Done = tier3.All(Shift2Asked);
                         string Tier3Reply(string key, string reply) =>
@@ -2250,7 +2165,6 @@ namespace StayOnTheLine.Forms
                             }
                         }
 
-                        // PLAYER ACTION: Show Charm the call record
                         if (tier3Done)
                         {
                             choices.Add(new ActionChoice
@@ -2309,11 +2223,11 @@ namespace StayOnTheLine.Forms
                         break;
                 }
             }
-            else if (Scenario.ShiftNumber == 3) // SHIFT 3 – see ShiftPlayForm.Shift3.cs
+            else if (Scenario.ShiftNumber == 3)
             {
                 AddShift3Choices(call, choices);
             }
-            else if (Scenario.ShiftNumber == 4) // SHIFT 4 – see ShiftPlayForm.Shift4.cs
+            else if (Scenario.ShiftNumber == 4)
             {
                 AddShift4Choices(call, choices);
             }
@@ -2322,19 +2236,15 @@ namespace StayOnTheLine.Forms
             UpdatePhoneRing();
         }
 
-        /// <summary>
-        /// The phone rings only while the current line is ringing (not yet answered),
-        /// and never under the end-of-shift report or for the locked Line 08.
-        /// </summary>
         private void UpdatePhoneRing()
         {
             var call = CurrentCall;
             bool reportOpen = _pnlDebriefModal != null && _pnlDebriefModal.Visible;
             bool ringing = !reportOpen && !call.IsRestricted &&
                            call.Stage == CallStage.Ringing && call.Status != CallQueueStatus.Resolved &&
-                           !Shift3BriefingPending && // Shift 3: the first call rings after the briefing
-                           !Shift4PreCallPending &&  // Shift 4: ...and after the address-database checks
-                           !ShiftBookOpen;           // nothing rings until the player clocks in
+                           !Shift3BriefingPending &&
+                           !Shift4PreCallPending &&
+                           !ShiftBookOpen;
 
             if (ringing) AudioManager.Instance.StartPhoneRing();
             else AudioManager.Instance.StopPhoneRing();
@@ -2347,9 +2257,6 @@ namespace StayOnTheLine.Forms
             base.OnFormClosed(e);
         }
 
-        // ══════════════════════════════════════════════════════════════
-        // SHIFT 2 HELPERS
-        // ══════════════════════════════════════════════════════════════
         private readonly HashSet<string> _shift2Asked = new();
 
         private bool Shift2Asked(string key) => _shift2Asked.Contains(key);
@@ -2421,7 +2328,6 @@ namespace StayOnTheLine.Forms
 
         private void UpdateTutorialGuidance()
         {
-            // Guide arrows belong to the tutorial shift only
             if (!Scenario.HasTutorialGuidance)
             {
                 _lblGuideArrow.Visible = false;
@@ -2430,7 +2336,6 @@ namespace StayOnTheLine.Forms
 
             var call = CurrentCall;
 
-            // 1. Live Protocol Checklist Across Top
             string step1 = (_activeCallIndex > 0 || call.Stage != CallStage.Ringing) ? "[✓]" : "[►]";
             string step2 = (call.Stage != CallStage.Ringing) ? "[✓]" : ((_activeCallIndex == 0) ? "[►]" : "[ ]");
             string step3 = (call.IdentityVerified) ? "[✓]" : ((call.Stage == CallStage.Inquiry && !call.IdentityVerified) ? "[►]" : "[ ]");
@@ -2439,7 +2344,6 @@ namespace StayOnTheLine.Forms
 
             _lblProtocolChecklist.Text = $"{step1} 1. Select Line   {step2} 2. Open Audio   {step3} 3. Identify Caller   {step4} 4. Check Archive   {step5} 5. Resolve";
 
-            // 2. Guide Arrow Pointer Placement
             if (call.Stage == CallStage.Ringing)
             {
                 _lblGuideArrow.Text = "◄── [ANSWER TRUNK LINE]";
@@ -2521,8 +2425,6 @@ namespace StayOnTheLine.Forms
                 _lblGuideArrow.Visible = false;
             }
 
-            // No room beside the button: the glowing [►] button already guides the player,
-            // so hide the arrow rather than letting it spill off the CRT or cover the readouts
             if (_lblGuideArrow.Visible && _lblGuideArrow.Right > _pnlCrtScreen.ClientSize.Width - 4)
             {
                 _lblGuideArrow.Visible = false;
@@ -2531,7 +2433,7 @@ namespace StayOnTheLine.Forms
 
         private void UpdatePanicDecay()
         {
-            if (_activeCallIndex == 1) // Call 2: Chloe Bautista
+            if (_activeCallIndex == 1)
             {
                 var call = CurrentCall;
                 if (call.Stage == CallStage.Inquiry || call.Stage == CallStage.DiscrepancyChoice)
@@ -2639,7 +2541,6 @@ namespace StayOnTheLine.Forms
                    t.StartsWith("CHARMEE CANTONES:", StringComparison.OrdinalIgnoreCase);
         }
 
-        // Stage directions about the room (not the phone line) belong with Charmee's pop-up
         private bool IsRoomNarration(string line)
         {
             string t = line.Trim();
@@ -2676,10 +2577,6 @@ namespace StayOnTheLine.Forms
             return img;
         }
 
-        /// <summary>
-        /// Splits a response into ordered segments: runs of caller/system lines for the CRT and
-        /// runs of Charmee's lines (plus room narration around her) for her pop-up.
-        /// </summary>
         private List<ScriptSegment> SplitScript(string text, bool charmAtConsole)
         {
             var lines = text.Replace("\r\n", "\n").Split('\n');
@@ -2731,7 +2628,6 @@ namespace StayOnTheLine.Forms
                 }
                 else if (string.IsNullOrWhiteSpace(line))
                 {
-                    // Keep paragraph breaks inside a CRT run only
                     if (crt != null && crt.Count > 0 && !string.IsNullOrWhiteSpace(crt[^1])) crt.Add(string.Empty);
                 }
                 else
@@ -2753,7 +2649,6 @@ namespace StayOnTheLine.Forms
             _lblCallSignalTag.Text = $"[ SIGNAL {status} ]";
         }
 
-        /// <summary>Plays the next queued segment, once the CRT and Charmee are both idle.</summary>
         private void PlayNextSegment()
         {
             if (_typewriterTimer.Enabled || _charmDialogue.IsActive) return;
@@ -2762,7 +2657,6 @@ namespace StayOnTheLine.Forms
             var seg = _scriptSegments.Dequeue();
             if (seg.CrtText != null)
             {
-                // The signal readout changes at the moment the transcript says so, not before
                 if (seg.CrtText.Contains("SYSTEM: CALLER DISCONNECTED", StringComparison.Ordinal))
                     SetCallSignal("DISCONNECTED");
                 else if (seg.CrtText.Contains("SYSTEM: SIGNAL UNSTABLE", StringComparison.Ordinal))
@@ -2779,7 +2673,6 @@ namespace StayOnTheLine.Forms
                 }
                 else
                 {
-                    // Continue the same transcript after Charmee's interjection
                     _targetDialogue += "\n\n" + seg.CrtText;
                 }
                 _typewriterTimer.Start();
@@ -2795,10 +2688,6 @@ namespace StayOnTheLine.Forms
             }
         }
 
-        /// <summary>
-        /// Outside the tutorial, CHARM hint-bar lines are dropped (they are not in the script):
-        /// the bar keeps showing the last system note instead.
-        /// </summary>
         private void RouteCharmHint()
         {
             if (_charmDialogue == null || Scenario.HasTutorialGuidance) return;
@@ -2815,21 +2704,13 @@ namespace StayOnTheLine.Forms
                 return;
             }
 
-            // Hint-bar lines are not part of the Shift script, so Charmee does not say them;
-            // she only speaks the CHARM lines written into the call transcripts.
             _lblSupervisorBar.Text = _lastSystemBarText;
         }
 
-        /// <param name="charmAtConsole">
-        /// Charmee's lines show in the compact strip under the computer (she is working the line
-        /// with you) instead of the full-screen room scene.
-        /// </param>
         private void StartTypewriter(string text, bool charmAtConsole = false)
         {
             _typewriterTimer.Interval = Math.Max(1, SettingsManager.Instance.Current.GetDelayPerCharacterMs());
 
-            // A new response supersedes whatever was still waiting to play; finish printing the
-            // current reply first so it isn't left cut off mid-word
             if (_typewriterTimer.Enabled)
             {
                 _displayedDialogue = _targetDialogue;
@@ -2841,7 +2722,6 @@ namespace StayOnTheLine.Forms
             _charmQueuedLines.Clear();
             _charmDialogue.Clear();
 
-            // Chloe's calls play as a phone-call scene (see ShiftPlayForm.CallScene.cs)
             if (ShouldRouteToCallScene())
             {
                 PlayInCallScene(text);
@@ -2850,7 +2730,6 @@ namespace StayOnTheLine.Forms
 
             foreach (var seg in SplitScript(text, charmAtConsole)) _scriptSegments.Enqueue(seg);
 
-            // The transcript is replaced by the first CRT segment; if only Charmee speaks, it stays as is
             _freshTranscriptPending = true;
             PlayNextSegment();
         }
@@ -2876,7 +2755,6 @@ namespace StayOnTheLine.Forms
 
         public void SkipAllDialogue()
         {
-            // 1. Finish active typewriter CRT segment immediately
             if (_typewriterTimer.Enabled)
             {
                 _displayedDialogue = _targetDialogue;
@@ -2885,7 +2763,6 @@ namespace StayOnTheLine.Forms
                 _typewriterTimer.Stop();
             }
 
-            // 2. Flush all remaining script segments
             while (_scriptSegments.Count > 0)
             {
                 var seg = _scriptSegments.Dequeue();
@@ -2918,13 +2795,11 @@ namespace StayOnTheLine.Forms
             _transcriptScrollY = Math.Max(0, totalH - visibleH);
             _lblCallTranscript.Location = new Point(14, 8 - _transcriptScrollY);
 
-            // 3. Complete Charm dialogue if active (e.g. Briefing room scene or docked)
             if (_charmDialogue.IsActive)
             {
                 _charmDialogue.CompleteAll();
             }
 
-            // 4. Complete Call Scene if active
             if (_callScene is { Active: true })
             {
                 _callScene.CompleteAll();
@@ -2963,7 +2838,6 @@ namespace StayOnTheLine.Forms
                 }
                 _lblCallTranscript.Text = _displayedDialogue;
 
-                // Follow typewriter downwards so the latest typed line is visible
                 int visibleH = _pnlTranscriptScroll.ClientSize.Height;
                 int totalH = _lblCallTranscript.Height + 16;
                 int maxScroll = Math.Max(0, totalH - visibleH);
@@ -2984,7 +2858,6 @@ namespace StayOnTheLine.Forms
                 _transcriptScrollY = maxScroll;
                 _lblCallTranscript.Location = new Point(14, 8 - _transcriptScrollY);
 
-                // The caller has finished: Charmee may speak now
                 PlayNextSegment();
             }
         }
@@ -3001,7 +2874,6 @@ namespace StayOnTheLine.Forms
             var g = e.Graphics;
             var rc = _pnlCrtScreen.ClientRectangle;
 
-            // 1. CRT Curved Phosphor Vignette
             using (var path = new GraphicsPath())
             {
                 path.AddRectangle(rc);
@@ -3012,14 +2884,12 @@ namespace StayOnTheLine.Forms
                 g.FillRectangle(pgb, rc);
             }
 
-            // 2. Analog Green Scanlines
             using var scanPen = new Pen(Color.FromArgb(18, 0, 0, 0), 1f);
             for (int y = 0; y < rc.Height; y += 3)
             {
                 g.DrawLine(scanPen, 0, y, rc.Width, y);
             }
 
-            // 3. Screen Edge Pulse on Extreme Caller Danger (>80% Panic)
             if (CurrentCall is { PanicPercentage: >= 80 })
             {
                 int alpha = _pulseHighlight ? 120 : 50;
@@ -3044,12 +2914,10 @@ namespace StayOnTheLine.Forms
 
             if (_currentView == ViewState.DeskRoom && _imgDeskRoom != null)
             {
-                // Draw Desk Room Background Cover-Fit
                 DrawImageCoverFit(g, _imgDeskRoom, rc);
             }
             else if (_currentView == ViewState.ComputerTerminal && _imgComputerDesk != null)
             {
-                // Draw Computer Terminal Mockup Background Contain-Fit (preserves monitor, desk, note, mug)
                 DrawImageContainFit(g, _imgComputerDesk, rc);
             }
         }
@@ -3086,7 +2954,6 @@ namespace StayOnTheLine.Forms
             int drawW, drawH, drawX, drawY;
             if (targetRatio > imgRatio)
             {
-                // Fit to height
                 drawH = targetRect.Height;
                 drawW = (int)(targetRect.Height * imgRatio);
                 drawX = targetRect.X + (targetRect.Width - drawW) / 2;
@@ -3094,7 +2961,6 @@ namespace StayOnTheLine.Forms
             }
             else
             {
-                // Fit to width
                 drawW = targetRect.Width;
                 drawH = (int)(targetRect.Width / imgRatio);
                 drawX = targetRect.X;
@@ -3118,9 +2984,6 @@ namespace StayOnTheLine.Forms
             g.DrawImage(img, rc);
         }
 
-        /// <summary>
-        /// Full-screen room scene by default; a strip under the computer when docked.
-        /// </summary>
         private void LayoutCharmDialogue()
         {
             int W = ClientSize.Width, H = ClientSize.Height;
@@ -3147,7 +3010,6 @@ namespace StayOnTheLine.Forms
             if (fontsChanged) _lblDeskHeaderTitle.Font = FontManager.GetSmallCapsFont(15f * s, FontStyle.Bold);
             _lblDeskHeaderTitle.Padding = new Padding((int)(24 * s), 0, 0, 0);
 
-            // Right-hand buttons sized to their text so they never wrap onto two lines
             int pad = (int)(28 * s);
             foreach (var (btn, size, style) in new[]
             {
@@ -3164,7 +3026,6 @@ namespace StayOnTheLine.Forms
             int titleW = Math.Max(100, ClientSize.Width - buttonsW - (int)(12 * s));
             _lblDeskHeaderTitle.Width = titleW;
 
-            // Shrink the title until it sits on a single line beside the buttons
             int textRoom = titleW - _lblDeskHeaderTitle.Padding.Horizontal - 4;
             float titleSize = 15f * s;
             while (titleSize > 9f * s &&
@@ -3200,7 +3061,6 @@ namespace StayOnTheLine.Forms
                 return;
             }
 
-            // The Shift Briefing book covers the desk until the player clocks in
             if (_pnlShiftBook != null)
             {
                 _pnlShiftBook.Bounds = ClientRectangle;
@@ -3238,7 +3098,6 @@ namespace StayOnTheLine.Forms
             _deskFontScale = deskScale;
             LayoutDeskHeader(deskScale, deskFontsChanged);
 
-            // 1. Desk Hotspot Placement (over the glowing terminal desk in maingameplay_bg.png)
             if (deskFontsChanged) _lblDeskHotspot.Font = FontManager.GetSmallCapsFont(14f * deskScale, FontStyle.Bold);
             var spotText = TextRenderer.MeasureText(_lblDeskHotspot.Text, _lblDeskHotspot.Font);
             int spotW = Math.Min(W - 32, Math.Max((int)(540 * deskScale), spotText.Width + (int)(48 * deskScale)));
@@ -3256,7 +3115,6 @@ namespace StayOnTheLine.Forms
                 _lblDeskBookHotspot.Location = new Point((W - bookW) / 2, _lblDeskHotspot.Bottom + (int)(10 * deskScale));
             }
 
-            // 2. CRT Screen Bounds inside Computer Terminal View (exact contain-fit alignment)
             int crtX, crtY, crtW, crtH;
             float crtScale;
             if (_imgComputerDesk != null)
@@ -3266,8 +3124,6 @@ namespace StayOnTheLine.Forms
 
                 if (_imgComputerDesk.Width == 657)
                 {
-                    // computerscreenforcall.png (657x506 native)
-                    // Inner CRT display bounds: Left=28, Top=44, Width=597, Height=326
                     crtX = imgRect.X + (int)(28 * factor);
                     crtY = imgRect.Y + (int)(44 * factor);
                     crtW = (int)(597 * factor);
@@ -3286,7 +3142,6 @@ namespace StayOnTheLine.Forms
                     _btnTerminalEndShift.Location = new Point(_btnTerminalSettings.Left - (int)(115 * factor), topY);
                     _btnTerminalEndShift.Size = new Size((int)(108 * factor), btnH);
 
-                    // Position tactile sticky note over the drawn note in the bottom right of the desk
                     if (_lblDeskStickyNote != null)
                     {
                         if (deskFontsChanged) _lblDeskStickyNote.Font = FontManager.GetSmallCapsFont(Math.Max(6f, 3.6f * factor), FontStyle.Bold);
@@ -3297,7 +3152,6 @@ namespace StayOnTheLine.Forms
                 }
                 else
                 {
-                    // 1024x832 fallback (computer_desk_ui.jpg)
                     crtX = imgRect.X + (int)(55 * factor);
                     crtY = imgRect.Y + (int)(114 * factor);
                     crtW = (int)(909 * factor);
@@ -3338,28 +3192,23 @@ namespace StayOnTheLine.Forms
             float scale = crtScale;
             ApplyCrtFontScale(Math.Clamp(crtH / 695f, 0.6f, 2f));
 
-            // Controls inside CRT Screen
             int pad = (int)(16 * scale);
             _lblCrtHeaderLeft.Location = new Point(pad, pad);
             _lblCrtHeaderCenter.Location = new Point((crtW - _lblCrtHeaderCenter.Width) / 2, pad);
             _lblCrtHeaderTimer.Location = new Point(crtW - _lblCrtHeaderTimer.Width - pad, pad);
 
-            // Tutorial Protocol Checklist Strip (Across CRT under Header)
             int checkY = _lblCrtHeaderCenter.Bottom + (int)(4 * scale);
             int checkH = (int)(22 * scale);
             _lblProtocolChecklist.Location = new Point(pad, checkY);
             _lblProtocolChecklist.Size = new Size(crtW - pad * 2, checkH);
 
-            // Left Queue Panel vs Right Active Console
             int queueW = (int)(crtW * 0.235f);
             int callX = pad + queueW + (int)(12 * scale);
             int callW = crtW - callX - pad;
 
-            // Content Vertical Span: from topContentY down to bottomContentY (crtH - pad)
             int topContentY = _lblProtocolChecklist.Bottom + (int)(6 * scale);
             int bottomContentY = crtH - pad;
 
-            // 1. Supervisor Teletype Container (Anchored at bottom of CRT display)
             int supH = Math.Clamp((int)(64 * scale), 54, 80);
             int supY = bottomContentY - supH;
             _pnlSupervisorContainer.Location = new Point(callX, supY);
@@ -3369,7 +3218,6 @@ namespace StayOnTheLine.Forms
             int supScrollW = Math.Max(100, _pnlSupervisorScroll.ClientSize.Width > 0 ? _pnlSupervisorScroll.ClientSize.Width - 20 : callW - 46);
             _lblSupervisorBar.MaximumSize = new Size(supScrollW, 0);
 
-            // 2. Action Choice Buttons (Anchored directly above supervisor bar)
             int btnAreaBottom = supY - (int)(8 * scale);
             int count = _currentChoices.Count;
             int actBtnH;
@@ -3428,7 +3276,6 @@ namespace StayOnTheLine.Forms
                 }
             }
 
-            // 3. Telemetry Row (Anchored directly above action buttons)
             int telemH = Math.Clamp((int)(24 * scale), 20, 30);
             int telemY = btnAreaY - (int)(8 * scale) - telemH;
             _pnlTelemetry.Location = new Point(callX, telemY);
@@ -3453,7 +3300,6 @@ namespace StayOnTheLine.Forms
             _lblPanic.Location = new Point(locW + sigW + truW + (int)(4 * scale), 0);
             _lblPanic.Size = new Size(panW - (int)(4 * scale), telemH);
 
-            // 4. Clue Banner & Active Call Box (Fully stretches to fill all upper vertical space)
             int callBoxTopY = topContentY;
             if (_lblClueBanner.Visible)
             {
@@ -3474,12 +3320,10 @@ namespace StayOnTheLine.Forms
             int transW = Math.Max(100, _pnlTranscriptScroll.ClientSize.Width > 0 ? _pnlTranscriptScroll.ClientSize.Width - 28 : callW - 32);
             _lblCallTranscript.MaximumSize = new Size(transW, 0);
 
-            // 5. Left Queue Panel (Fully stretches from topContentY all the way to bottomContentY)
             int queueH = bottomContentY - topContentY;
             _pnlQueueContainer.Location = new Point(pad, topContentY);
             _pnlQueueContainer.Size = new Size(queueW, queueH);
 
-            // Queue Cards within Queue Panel (Evenly fills queue area)
             int headerH = _lblQueueHeader.Height;
             int footerH = _lblQueueFooter.Height;
             int availableCardsH = queueH - headerH - footerH - 14;
@@ -3495,7 +3339,6 @@ namespace StayOnTheLine.Forms
                 card.Size = new Size(queueW - 8, cardH);
                 if (card.Controls.Count >= 3)
                 {
-                    // Number and badge are sized from their text so "01" and "RESTRICTED" never wrap or clip
                     int numW = TextRenderer.MeasureText("00", card.Controls[0].Font).Width + (int)(6 * scale);
                     int badgeW = TextRenderer.MeasureText("RESTRICTED", card.Controls[2].Font).Width + 4;
                     int badgeH = card.Controls[2].Font.Height + 4;
@@ -3541,7 +3384,6 @@ namespace StayOnTheLine.Forms
 
             AudioManager.Instance.PlayInkStamp();
 
-            // The modal container fills the entire screen so that endshiftsummary_bg.png forms the background
             _pnlDebriefModal = new Panel
             {
                 Bounds = ClientRectangle,
@@ -3549,7 +3391,6 @@ namespace StayOnTheLine.Forms
             };
             EnableDoubleBuffering(_pnlDebriefModal);
 
-            // Calculate metrics
             int avgTrust = Math.Max(70, (_calls[0].TrustPercentage + _calls[1].TrustPercentage + _calls[2].TrustPercentage) / 3);
             int callsHandled = Math.Min(3, State.CallsLogged);
             if (callsHandled < 3 && _calls[0].Stage == CallStage.Resolved && _calls[1].Stage == CallStage.Resolved && _calls[2].Stage == CallStage.Resolved)
@@ -3557,7 +3398,6 @@ namespace StayOnTheLine.Forms
                 callsHandled = 3;
             }
 
-            // Paint the background and physical wooden clipboard
             _pnlDebriefModal.Paint += (s, e) =>
             {
                 var g = e.Graphics;
@@ -3568,7 +3408,6 @@ namespace StayOnTheLine.Forms
                 var rc = _pnlDebriefModal.ClientRectangle;
                 if (rc.Width <= 0 || rc.Height <= 0) return;
 
-                // 1. Draw endshiftsummary_bg.png background
                 if (_imgEndShiftBg != null)
                 {
                     DrawImageCoverFit(g, _imgEndShiftBg, rc);
@@ -3578,7 +3417,6 @@ namespace StayOnTheLine.Forms
                     DrawImageCoverFit(g, _imgDeskRoom, rc);
                 }
 
-                // Subtle atmospheric vignette wash
                 using (var washBrush = new SolidBrush(Color.FromArgb(85, 6, 8, 6)))
                 {
                     g.FillRectangle(washBrush, rc);
@@ -3594,10 +3432,8 @@ namespace StayOnTheLine.Forms
 
                 if (_imgEndShiftBoard != null)
                 {
-                    // Draw the photorealistic wooden clipboard directly under the overhead light
                     g.DrawImage(_imgEndShiftBoard, offX, offY, drawW, drawH);
 
-                    // Paper area inside the 1920x1080 clipboard asset, below the clip (Left=702, Width=556, Top=232, Bottom=950)
                     paperX = (int)(offX + 702 * scale);
                     paperW = (int)(556 * scale);
                     paperTop = (int)(offY + 232 * scale);
@@ -3605,7 +3441,6 @@ namespace StayOnTheLine.Forms
                 }
                 else
                 {
-                    // Fallback procedural board
                     int clipW = Math.Clamp((int)(rc.Width * 0.50f), 540, 680);
                     int clipH = Math.Clamp((int)(rc.Height * 0.88f), 600, 780);
                     int clipX = (rc.Width - clipW) / 2;
@@ -3657,7 +3492,6 @@ namespace StayOnTheLine.Forms
                     }
                 }
 
-                // ── Report contents: room to breathe, nothing squeezed into a side column ──
                 int contentX = paperX + (int)(34 * scale);
                 int contentW = paperW - (int)(68 * scale);
                 int currY = paperTop + (int)(10 * scale);
@@ -3687,10 +3521,9 @@ namespace StayOnTheLine.Forms
                 g.DrawLine(rulePen, contentX, currY, contentX + contentW, currY);
                 currY += (int)(12 * scale);
 
-                // Stats: 3 x 2, open layout with hairlines
                 int totalClues = 0;
                 foreach (var c in _calls) { if (c.HasDiscrepancy) totalClues++; }
-                totalClues = Math.Max(1, Math.Max(totalClues, State.CluesFound)); // evidence can also come from outside a call (e.g. Shift 4's audio log)
+                totalClues = Math.Max(1, Math.Max(totalClues, State.CluesFound));
 
                 var stats = new (string Label, string Value)[]
                 {
@@ -3723,7 +3556,6 @@ namespace StayOnTheLine.Forms
                 g.DrawLine(rulePen, contentX, currY, contentX + contentW, currY);
                 currY += (int)(16 * scale);
 
-                // Supervisor note: heading + headline beside the stamp, the rest full width below
                 string supervisorNote = Scenario.GetDebriefMessage(State);
                 var noteLines = supervisorNote.Replace("\r", "").Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
                 string headline = noteLines.Count > 0 ? noteLines[0] : string.Empty;
@@ -3773,7 +3605,6 @@ namespace StayOnTheLine.Forms
                 }
                 currY += (int)(12 * scale);
 
-                // Trunk log: one clean line per call
                 using var fontLedgerHead = FontManager.GetSmallCapsFont(10f * scale, FontStyle.Bold);
                 TextRenderer.DrawText(g, "Trunk log & dispositions", fontLedgerHead, new Rectangle(contentX, currY, contentW, (int)(18 * scale)), inkMuted, TextFormatFlags.Left | oneLine);
                 currY += (int)(20 * scale);
@@ -3785,7 +3616,6 @@ namespace StayOnTheLine.Forms
                 using var fontLedgerStatus = FontManager.GetSmallCapsFont(9.5f * scale, FontStyle.Bold);
                 int rowH2 = (int)(23 * scale);
                 int numW = (int)(30 * scale);
-                // Wide enough for the longest status word, so none gets cut off
                 int statusW = new[] { "DISPATCHED", "RESTRICTED", "LOGGED", "PENDING" }
                     .Max(t => TextRenderer.MeasureText(g, t, fontLedgerStatus, Size.Empty, TextFormatFlags.NoPrefix).Width) + (int)(6 * scale);
 
@@ -3815,11 +3645,9 @@ namespace StayOnTheLine.Forms
                 }
                 currY += _calls.Count * rowH2 + (int)(6 * scale);
 
-                // Footer pinned just above the buttons
                 int footerBtnH = Math.Clamp((int)(40 * scale), 34, 44);
                 int footerY = paperBottom - footerBtnH - (int)(12 * scale) - (int)(48 * scale);
 
-                // Supervisor Margin Notes & Personalized Shift Debriefs
                 int marginBoxY = currY + (int)(4 * scale);
                 int marginBoxH = footerY - marginBoxY - (int)(8 * scale);
                 if (marginBoxH > (int)(24 * scale))
@@ -3860,14 +3688,12 @@ namespace StayOnTheLine.Forms
                 TextRenderer.DrawText(g, supervisorSignature, fontSig, new Rectangle(sigX, footerY + (int)(14 * scale), sigW, (int)(24 * scale)), Color.FromArgb(30, 22, 55), TextFormatFlags.Right | oneLine);
             };
 
-            // Action Button: [ Complete Shift ]
             var btnComplete = new Label
             {
                 Text = "[ COMPLETE SHIFT ]",
                 Cursor = Cursors.Hand
             };
 
-            // Secondary Button: [ Return to Terminal ]
             var btnReturn = new Label
             {
                 Text = "[ RETURN TO TERMINAL ]",
@@ -4055,7 +3881,6 @@ namespace StayOnTheLine.Forms
         private static readonly Color BookInkDark = Color.FromArgb(28, 22, 16);
         private static readonly Color BookInkSub = Color.FromArgb(78, 62, 46);
 
-        /// <summary>Draws (or just measures) wrapped text and returns the Y just below it.</summary>
         private static int DrawBookText(Graphics g, string text, Font font, Color color, int x, int y, int width, bool draw)
         {
             var size = TextRenderer.MeasureText(g, text, font, new Size(width, int.MaxValue), BookTextFlags);
@@ -4064,7 +3889,6 @@ namespace StayOnTheLine.Forms
             return y + size.Height;
         }
 
-        /// <summary>A muted label column (code / number) with wrapped text beside it; returns the Y below.</summary>
         private static int DrawBookEntry(Graphics g, string label, string text, Font labelFont, Font textFont,
             int x, int y, int labelW, int width, bool draw, Color? textColor = null)
         {
@@ -4165,7 +3989,6 @@ namespace StayOnTheLine.Forms
                 y += (int)(14 * s);
             }
 
-            // Official stamp, sized to its text so it never gets cut off
             y += (int)(10 * s);
             using var fontStamp = FontManager.GetSmallCapsFont(13f * s, FontStyle.Bold);
             const string stampText = "OFFICIAL DIRECTIVE · CIVIL DEFENSE";
@@ -4181,7 +4004,6 @@ namespace StayOnTheLine.Forms
                 var local = new Rectangle(-stampW / 2, -stampH / 2, stampW, stampH);
                 using var stampPen = new Pen(Color.FromArgb(170, 160, 40, 40), Math.Max(1.5f, 2f * s));
                 g.DrawRectangle(stampPen, local);
-                // GDI+ DrawString honours the rotation (TextRenderer ignores world transforms)
                 using var stampBrush = new SolidBrush(Color.FromArgb(185, 160, 40, 40));
                 using var stampFormat = new StringFormat
                 {
@@ -4282,7 +4104,6 @@ namespace StayOnTheLine.Forms
                 }
             }
 
-            // Evidence Status Box at bottom of page
             y += (int)(10 * s);
             int totalClues = Profile.AnomalyFlags.Count(f =>
                 f.Contains("Paradox") || f.Contains("Distance") || f.Contains("Preserved") ||
@@ -4291,7 +4112,6 @@ namespace StayOnTheLine.Forms
             y = DrawBookSection(g, "C · Clearance Summary", fontSection, x, y, w, s, draw);
             y = DrawBookText(g, $"• Station Shift: Shift {Scenario.ShiftNumber:D2}\n• Total Paradoxes Tracked: {totalClues}\n• Clearance Status: {(totalClues >= 2 ? "HIGH ANOMALY INDEX (AUDIT PENDING)" : "STANDARD WATCH")}", fontNote, BookInkDark, x, y, w, draw);
 
-            // Red Evidence Stamp
             y += (int)(12 * s);
             using var fontStamp = FontManager.GetSmallCapsFont(12.5f * s, FontStyle.Bold);
             const string stampText = "EVIDENCE DOSSIER · CONFIDENTIAL";
@@ -4321,9 +4141,6 @@ namespace StayOnTheLine.Forms
             return y + stampH;
         }
 
-        // ══════════════════════════════════════════════════════════════
-        // AUTOSAVE HUD & PROTOCOL PAUSE MENU
-        // ══════════════════════════════════════════════════════════════
         private void InitializeAutosaveBadge()
         {
             _lblAutosaveBadge = new Label
@@ -4611,7 +4428,6 @@ namespace StayOnTheLine.Forms
                     DrawImageCoverFit(g, _imgDeskRoom, rc);
                 }
 
-                // Dark atmospheric wash
                 using (var washBrush = new SolidBrush(Color.FromArgb(170, 4, 8, 4)))
                 {
                     g.FillRectangle(washBrush, rc);
@@ -4619,18 +4435,15 @@ namespace StayOnTheLine.Forms
 
                 if (_imgShiftBriefingBook != null)
                 {
-                    // Same size as the Shift Briefing book: 85% of the screen
                     var bookArea = Rectangle.Inflate(rc, -(int)(rc.Width * 0.075f), -(int)(rc.Height * 0.075f));
                     var bookRect = GetContainFitRect(_imgShiftBriefingBook, bookArea);
                     g.DrawImage(_imgShiftBriefingBook, bookRect);
 
                     float scale = (float)bookRect.Width / 1920f;
 
-                    // Pages inside the open binder, in 1920x1080 book-image units (inside the paper margins)
                     var leftPage = new Rectangle(bookRect.X + (int)(430 * scale), bookRect.Y + (int)(115 * scale), (int)(505 * scale), (int)(820 * scale));
                     var rightPage = new Rectangle(bookRect.X + (int)(1045 * scale), bookRect.Y + (int)(115 * scale), (int)(500 * scale), (int)(820 * scale));
 
-                    // Lay the pages out at a comfortable reading size, shrinking only if a page would overflow
                     float textScale = 1.6f;
                     int fitBottom = leftPage.Bottom - (int)(30 * scale);
                     while (textScale > 0.6f &&
@@ -4841,7 +4654,6 @@ namespace StayOnTheLine.Forms
                 }
             }
 
-            // CRT Terminal Hotkeys (1–4 Number Keys)
             if (_currentView == ViewState.ComputerTerminal &&
                 (_pnlPauseMenu == null || !_pnlPauseMenu.Visible) &&
                 (_pnlManualModal == null || !_pnlManualModal.Visible) &&
@@ -4923,7 +4735,6 @@ namespace StayOnTheLine.Forms
                 }
             }
 
-            // CRT Terminal Hotkeys (1–4 Number Keys)
             if (_currentView == ViewState.ComputerTerminal &&
                 (_pnlManualModal == null || !_pnlManualModal.Visible) &&
                 (_pnlDebriefModal == null || !_pnlDebriefModal.Visible) &&
@@ -4954,9 +4765,8 @@ namespace StayOnTheLine.Forms
             AudioManager.Instance.StopMenuAmbience();
             AudioManager.Instance.StopPhoneRing();
             AudioManager.Instance.StartGameplayAtmosphere();
-            // Start in Desk Room View so the player sees their station, then clicks into computer
             SwitchView(ViewState.DeskRoom);
-            BeginShiftBriefing(); // optional opening scene, then the Shift Briefing book (CLOCK IN starts the shift and rings line 1)
+            BeginShiftBriefing();
         }
 
         protected override void OnSettingsUpdated()
@@ -4966,9 +4776,6 @@ namespace StayOnTheLine.Forms
         }
     }
 
-    /// <summary>
-    /// Backward-compatibility alias so any existing references to Shift1Form instantiate ShiftPlayForm seamlessly.
-    /// </summary>
     public class Shift1Form : ShiftPlayForm
     {
         public Shift1Form(OperatorProfile profile) : base(profile, new Shift1TutorialScenario())

@@ -1,7 +1,7 @@
 namespace StayOnTheLine.Models
 {
     /// <summary>
-    /// OOP Principle: INHERITANCE and POLYMORPHISM
+    /// OOP Principle: INHERITANCE
     /// Concrete subclasses inheriting from LoadingStepBase, each representing
     /// a specialized night-dispatch subsystem being initialized.
     /// </summary>
@@ -27,9 +27,6 @@ namespace StayOnTheLine.Models
 
         protected override void OnStepCompleted()
         {
-
-
-
 
             StatusMessage = "TRUNK LINES ONLINE.";
         }
